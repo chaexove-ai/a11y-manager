@@ -1,4 +1,5 @@
-# A11Y Manager
+<p align="center"><img src="images/logo.svg" width="96" alt="A11Y Manager 로고"></p>
+<h1 align="center">A11Y Manager</h1>
 
 **브랜드 컬러가 웹 접근성 기준과 부딪힐 때, 그 판단을 설계 단계에서 확정하고 개발자에게는 확정된 규칙만 넘기는 협업 도구**
 
