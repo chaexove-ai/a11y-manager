@@ -1,0 +1,1184 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A11Y Manager — 프로토타입</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{
+  --bg:#F2F5FA; --sf:#FFF; --sf2:#F8FAFD; --sf3:#F1F4FA;
+  --bd:#E4E8F0;   /* 장식용 구분선 — 카드 외곽, 표 괘선 */
+  --bd2:#7E8CA0;  /* 입력·버튼 경계 — WCAG 1.4.11 비텍스트 대비 3:1 (흰 배경 3.42:1) */
+  --tx:#101828; --tx2:#475467; --tx3:#667085;
+  --b50:#EEF4FF; --b100:#DCE7FE; --b200:#BFD5FC; --b400:#3B82F6; --b500:#1A73E8; --b600:#0B57D0; --b700:#0B3B8F;
+  --suc:#067647; --suc-t:#ECFDF3; --suc-b:#A9E9C4;
+  --wrn:#B54708; --wrn-t:#FFF8EB; --wrn-b:#FBDF98;
+  --dng:#B42318; --dng-t:#FEF3F2; --dng-b:#FBCEC9;
+  --inf:#5925DC; --inf-t:#F4F3FF; --inf-b:#D8D5FD;
+  --r:10px; --rl:14px; --rx:20px;
+  --sh:0 1px 2px rgba(16,24,40,.05);
+  --sh2:0 1px 3px rgba(16,24,40,.05),0 10px 28px -10px rgba(16,24,40,.14);
+  --sh3:0 2px 6px rgba(11,87,208,.16),0 12px 28px -8px rgba(11,87,208,.24);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:Pretendard,-apple-system,BlinkMacSystemFont,sans-serif;background:var(--bg);color:var(--tx);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:break-word}
+button{font-family:inherit;cursor:pointer;color:inherit}
+input,select,textarea{font-family:inherit;font-size:14px;color:inherit}
+:focus-visible{outline:2px solid var(--b600);outline-offset:2px;border-radius:4px}
+svg.i{width:18px;height:18px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+svg.i.sm{width:15px;height:15px}
+svg.i.lg{width:22px;height:22px}
+
+/* ── 데모 바 ── */
+.demo-bar{background:linear-gradient(90deg,#0B3B8F,#0B57D0);color:#fff;padding:0 20px;height:40px;display:flex;align-items:center;gap:12px;font-size:12.5px}
+.demo-bar .dot{width:6px;height:6px;border-radius:50%;background:#7DD3A0;box-shadow:0 0 0 3px rgba(125,211,160,.25)}
+.demo-bar select{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.28);border-radius:8px;padding:4px 8px;font-size:12.5px}
+.demo-bar option{color:#101828}
+.demo-bar .sp{flex:1}
+.demo-bar button{background:rgba(255,255,255,.10);color:#fff;border:1px solid rgba(255,255,255,.28);border-radius:8px;padding:4px 11px;font-size:12.5px;display:inline-flex;align-items:center;gap:5px}
+.demo-bar button:hover{background:rgba(255,255,255,.2)}
+
+/* ── 상단바 ── */
+.top{height:64px;background:var(--sf);border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:16px;padding:0 24px;position:sticky;top:0;z-index:20}
+.brand{font-weight:700;font-size:15.5px;display:flex;align-items:center;gap:9px;letter-spacing:-.2px}
+.brand img,.brand svg.logo{width:30px;height:30px}
+.crumb{color:var(--tx3);display:flex;align-items:center;gap:8px;font-size:13.5px}
+.crumb b{color:var(--tx);font-weight:600}
+.grade{background:var(--b50);color:var(--b700);font-size:11.5px;padding:3px 9px;border-radius:999px;font-weight:700;border:1px solid var(--b100)}
+.me{display:flex;align-items:center;gap:9px;margin-left:auto;padding-left:14px;border-left:1px solid var(--bd)}
+.av{border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-weight:700;flex-shrink:0;letter-spacing:-.02em;line-height:1;user-select:none}
+.me-n{font-size:13.5px;font-weight:600;line-height:1.25}
+.me-r{font-size:11.5px;color:var(--tx3);line-height:1.25}
+
+/* ── 레이아웃 ── */
+.body{display:flex;min-height:calc(100vh - 104px)}
+.side{width:236px;background:var(--sf);border-right:1px solid var(--bd);padding:18px 14px;flex-shrink:0;display:flex;flex-direction:column;gap:4px}
+.side-t{font-size:11px;color:var(--tx3);font-weight:600;letter-spacing:.06em;padding:6px 10px 8px;text-transform:uppercase}
+.nav{display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:none;border:0;border-radius:var(--r);font-size:14px;padding:10px 12px;color:var(--tx2);font-weight:500;transition:background .12s}
+.nav:hover{background:var(--sf3)}
+.nav.on{background:var(--b50);color:var(--b700);font-weight:700;box-shadow:inset 0 0 0 1px var(--b100)}
+.nav.on svg{color:var(--b600)}
+.nav[aria-disabled="true"]{color:#98A2B3;cursor:not-allowed}
+.nav[aria-disabled="true"]:hover{background:none}
+.nav-hint{font-size:11.5px;color:var(--tx3);padding:4px 12px 2px;display:flex;align-items:center;gap:6px;line-height:1.45}
+.nav .cnt{background:#D92D20;color:#fff;font-size:11px;padding:1px 7px;border-radius:999px;margin-left:auto;font-weight:700;line-height:1.6}
+.side-foot{margin-top:auto;background:var(--sf2);border:1px solid var(--bd);border-radius:var(--rl);padding:13px 14px;display:flex;flex-direction:column;gap:7px}
+
+.main{flex:1;padding:26px 30px 40px;display:flex;flex-direction:column;gap:20px;min-width:0}
+h1{font-size:23px;font-weight:700;letter-spacing:-.4px}
+h2{font-size:15.5px;font-weight:700;letter-spacing:-.2px}
+.card>h2,.card>.card-h{margin-bottom:14px}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sub{font-size:13.5px;color:var(--tx2);margin-top:5px}
+.cap{font-size:12px;color:var(--tx3)}
+.pagehead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+
+/* ── 카드 ── */
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:var(--rx);padding:22px;box-shadow:var(--sh)}
+.row{display:flex;gap:12px;align-items:flex-end}
+.col{display:flex;flex-direction:column;gap:7px;flex:1;min-width:0}
+label{font-size:13px;color:var(--tx2);font-weight:600}
+.in{height:42px;background:var(--sf);border:1px solid var(--bd2);border-radius:var(--r);padding:0 12px;display:flex;align-items:center;gap:8px;width:100%;transition:box-shadow .12s,border-color .12s}
+.in:focus-within{border-color:var(--b400);box-shadow:0 0 0 3px var(--b50)}
+.in input{border:0;outline:0;flex:1;min-width:0;background:transparent}
+.in.err{border-color:var(--dng);box-shadow:0 0 0 3px var(--dng-t)}
+select.in{padding:0 10px;appearance:none;background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23667085' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:30px}
+.chip{width:18px;height:18px;border-radius:5px;box-shadow:inset 0 0 0 1px rgba(16,24,40,.12);flex-shrink:0}
+input[type=color]{width:28px;height:28px;border:1px solid var(--bd2);border-radius:7px;padding:0;background:none;flex:0 0 28px;cursor:pointer}
+.in input[type=color]{flex:0 0 28px}
+input[type=color]::-webkit-color-swatch-wrapper{padding:2px}
+input[type=color]::-webkit-color-swatch{border:0;border-radius:5px}
+.errmsg{font-size:12px;color:var(--dng);display:flex;align-items:center;gap:4px}
+textarea{width:100%;border:1px solid var(--bd2);border-radius:var(--r);padding:11px 13px;min-height:76px;resize:vertical;outline:0;transition:box-shadow .12s,border-color .12s}
+textarea:focus{border-color:var(--b400);box-shadow:0 0 0 3px var(--b50)}
+
+/* ── 버튼 ── */
+.btn{height:42px;border-radius:var(--r);padding:0 17px;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:14px;font-weight:600;border:1px solid transparent;background:var(--sf);transition:filter .12s,background .12s;white-space:nowrap}
+.btn.pri{background:var(--b600);color:#fff;box-shadow:var(--sh3)}
+.btn.pri:hover{background:var(--b700)}
+.btn.sec{border-color:var(--bd2);color:var(--tx);box-shadow:var(--sh)}
+.btn.sec:hover{background:var(--sf3)}
+.btn.dng{border-color:var(--dng-b);color:var(--dng);background:var(--dng-t)}
+.btn.dng:hover{background:#FDE3E1}
+.btn.ghost{background:transparent;color:var(--b600)}
+.btn.ghost:hover{background:var(--b50)}
+.btn.sm{height:34px;padding:0 12px;font-size:12.5px;border-radius:8px}
+.btn.link{background:none;border:0;color:var(--b600);height:32px;padding:0 7px;font-size:12.5px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.btn:disabled{opacity:.42;cursor:not-allowed;box-shadow:none}
+.btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+
+/* ── 배지 ── */
+.bd{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:999px;font-size:11.5px;font-weight:700;border:1px solid transparent;white-space:nowrap}
+.bd::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.bd.DETECTED,.bd.WAITING{background:var(--sf3);color:var(--tx2);border-color:var(--bd)}
+.bd.REVIEWING,.bd.IN_PROGRESS{background:var(--inf-t);color:var(--inf);border-color:var(--inf-b)}
+.bd.PENDING{background:var(--wrn-t);color:var(--wrn);border-color:var(--wrn-b)}
+.bd.DONE,.bd.CONFIRMED,.bd.ok{background:var(--suc-t);color:var(--suc);border-color:var(--suc-b)}
+.bd.REJECTED,.bd.no{background:var(--dng-t);color:var(--dng);border-color:var(--dng-b)}
+
+/* ── 표 ── */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:var(--sf2);color:var(--tx3);font-weight:600;text-align:left;padding:11px 14px;border-bottom:1px solid var(--bd);font-size:12px;letter-spacing:.01em;white-space:nowrap}
+td{padding:12px 14px;border-bottom:1px solid var(--bd);vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover{background:var(--sf2)}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.tbl td,.tbl th{overflow-wrap:anywhere}
+th.num{text-align:right}
+.tbl{border:1px solid var(--bd);border-radius:var(--rl);overflow:hidden;background:var(--sf)}
+.tbl-scroll{overflow-x:auto}
+
+/* ── 히어로 배너 ── */
+.hero{position:relative;overflow:hidden;border-radius:var(--rx);background:linear-gradient(115deg,#0B3B8F 0%,#0B57D0 52%,#1A73E8 100%);color:#fff;padding:28px 30px;display:flex;align-items:center;gap:24px;box-shadow:var(--sh3)}
+.hero::after{content:"";position:absolute;right:-90px;top:-120px;width:340px;height:340px;border-radius:50%;background:rgba(255,255,255,.07)}
+.hero::before{content:"";position:absolute;right:60px;bottom:-160px;width:260px;height:260px;border-radius:50%;background:rgba(255,255,255,.06)}
+.hero-c{flex:1;min-width:0;position:relative;z-index:1;display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.hero h2{font-size:24px;letter-spacing:-.4px}
+.hero p{font-size:13.5px;color:rgba(255,255,255,.82);max-width:520px}
+.hero .btn{background:#fff;color:var(--b700);box-shadow:0 4px 14px rgba(0,0,0,.14)}
+.hero .btn:hover{background:#EFF4FF}
+.hero img{width:250px;height:172px;object-fit:contain;position:relative;z-index:1;flex-shrink:0;filter:drop-shadow(0 12px 24px rgba(0,0,0,.2))}
+.hero-tags{display:flex;gap:7px;flex-wrap:wrap}
+.hero-tag{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.24);border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:600}
+
+/* ── 통계 타일 ── */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.stat{background:var(--sf);border:1px solid var(--bd);border-radius:var(--rl);padding:16px 18px;display:flex;align-items:center;gap:14px;box-shadow:var(--sh)}
+.stat-ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;flex-shrink:0}
+.stat-v{font-size:22px;font-weight:700;letter-spacing:-.5px;line-height:1.2}
+.stat-l{font-size:12.5px;color:var(--tx3);font-weight:500}
+.ic-b{background:var(--b50);color:var(--b600)} .ic-w{background:var(--wrn-t);color:var(--wrn)}
+.ic-s{background:var(--suc-t);color:var(--suc)} .ic-i{background:var(--inf-t);color:var(--inf)}
+.ic-d{background:var(--dng-t);color:var(--dng)}
+
+/* ── 프로젝트 카드 ── */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.pcard{background:var(--sf);border:1px solid var(--bd);border-radius:var(--rx);padding:18px;display:flex;flex-direction:column;gap:14px;text-align:left;box-shadow:var(--sh);transition:box-shadow .15s,transform .15s,border-color .15s}
+.pcard:hover{border-color:var(--b200);box-shadow:var(--sh2);transform:translateY(-2px)}
+.pc-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.pc-ic{width:40px;height:40px;border-radius:12px;background:var(--b50);color:var(--b600);display:grid;place-items:center;flex-shrink:0}
+.pc-n{font-size:15px;font-weight:700;letter-spacing:-.2px}
+.task-box{display:flex;align-items:center;justify-content:space-between;padding:11px 13px;border-radius:12px}
+.avatars{display:flex;align-items:center}
+.avatars .av,.avatars .more{border:2px solid #fff;margin-left:-8px}
+.avatars>*:first-child{margin-left:0}
+.avatars .more{width:26px;height:26px;border-radius:50%;background:var(--sf3);color:var(--tx2);font-size:10.5px;font-weight:700;display:grid;place-items:center}
+.bar{height:7px;background:var(--sf3);border-radius:999px;overflow:hidden}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--b500),var(--b600));border-radius:999px}
+
+/* ── 미리보기 ── */
+.preview{border:1px solid var(--bd);border-radius:var(--rl);overflow:hidden}
+.preview-h{background:var(--sf2);padding:9px 14px;font-size:12px;color:var(--tx3);font-weight:600;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:6px}
+.preview-b{padding:22px 24px;display:flex;flex-direction:column;gap:14px}
+.pv-btn{align-self:flex-start;padding:10px 20px;border-radius:var(--r);font-size:14px;font-weight:600}
+
+/* ── 리스트/상세 ── */
+.empty{background:var(--sf);border:1px dashed var(--bd2);border-radius:var(--rx);padding:52px 20px;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center}
+.empty-ic{width:56px;height:56px;border-radius:16px;background:var(--b50);color:var(--b600);display:grid;place-items:center;margin-bottom:2px}
+.split{display:flex;gap:18px;align-items:flex-start}
+.split>.l{flex:0 0 320px}
+.split>.r{flex:1;min-width:0;display:flex;flex-direction:column;gap:16px}
+.item{background:var(--sf);border:1px solid var(--bd);border-radius:var(--rl);padding:13px 15px;margin-bottom:9px;width:100%;text-align:left;display:flex;flex-direction:column;gap:8px;box-shadow:var(--sh);transition:border-color .12s,box-shadow .12s}
+.item:hover{border-color:var(--b200)}
+.item.on{border-color:var(--b600);box-shadow:0 0 0 3px var(--b50),var(--sh)}
+.it-t{font-size:13.5px;font-weight:700;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.it-s{font-size:12px;color:var(--tx3);display:flex;align-items:center;gap:6px}
+.kv{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--bd);font-size:13px;gap:16px}
+.kv:last-child{border-bottom:none}
+.kv-k{color:var(--tx3);flex-shrink:0;font-weight:500}
+.kv-v{font-weight:600;text-align:right}
+.hist{font-size:12.5px;color:var(--tx2);padding:9px 0;display:flex;gap:12px;position:relative;padding-left:20px}
+.hist::before{content:"";position:absolute;left:4px;top:15px;width:7px;height:7px;border-radius:50%;background:var(--b200);box-shadow:0 0 0 3px var(--b50)}
+.hist:not(:last-child)::after{content:"";position:absolute;left:7.2px;top:24px;bottom:-2px;width:1.5px;background:var(--bd)}
+.hist-d{color:var(--tx3);flex-shrink:0;font-variant-numeric:tabular-nums}
+.note{background:var(--b50);color:var(--b700);border:1px solid var(--b100);border-radius:var(--rl);padding:12px 15px;font-size:13px;display:flex;align-items:flex-start;gap:9px}
+.note.warn{background:var(--wrn-t);color:var(--wrn);border-color:var(--wrn-b)}
+.note.err{background:var(--dng-t);color:var(--dng);border-color:var(--dng-b)}
+.note svg{margin-top:1px}
+
+/* ── 로그인 ── */
+.center{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(1000px 520px at 15% 0%,#E4EDFE 0%,transparent 60%),radial-gradient(900px 500px at 100% 100%,#E8F0FF 0%,transparent 55%),var(--bg)}
+.login-wrap{display:flex;width:880px;max-width:100%;background:var(--sf);border:1px solid var(--bd);border-radius:26px;overflow:hidden;box-shadow:0 24px 60px -20px rgba(16,24,40,.22)}
+.login-art{flex:0 0 380px;background:linear-gradient(160deg,#0B3B8F,#0B57D0 60%,#1A73E8);color:#fff;padding:36px 32px;display:flex;flex-direction:column;gap:18px;position:relative;overflow:hidden}
+.login-art::after{content:"";position:absolute;left:-70px;bottom:-80px;width:240px;height:240px;border-radius:50%;background:rgba(255,255,255,.08)}
+.login-art h3{font-size:22px;font-weight:700;letter-spacing:-.4px;line-height:1.35;position:relative;z-index:1;margin-top:8px}
+.login-art p{font-size:13px;color:rgba(255,255,255,.82);position:relative;z-index:1}
+.flow{position:relative;z-index:1;display:flex;flex-direction:column;gap:2px;margin-top:6px}
+.flow-s{display:flex;align-items:flex-start;gap:11px;padding:9px 0;position:relative}
+.flow-s:not(:last-child)::after{content:"";position:absolute;left:15px;top:38px;bottom:-2px;width:1.5px;background:rgba(255,255,255,.28)}
+.flow-ic{width:31px;height:31px;border-radius:9px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);display:grid;place-items:center;flex-shrink:0}
+.flow-t{font-size:13px;font-weight:700;line-height:1.4}
+.flow-d{font-size:11.5px;color:rgba(255,255,255,.72);line-height:1.4}
+.login{flex:1;padding:38px 36px;display:flex;flex-direction:column;gap:16px;min-width:0}
+
+/* ── 필터 칩 ── */
+.filters{display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:var(--sf);border:1px solid var(--bd);border-radius:999px;padding:5px;align-self:flex-start;box-shadow:var(--sh)}
+.fchip{height:34px;border:0;border-radius:999px;padding:0 15px;font-size:13px;color:var(--tx2);background:transparent;font-weight:600}
+.fchip:hover{background:var(--sf3)}
+.fchip.on{background:var(--b600);color:#fff}
+
+/* ── 차트 ── */
+.members{display:flex;gap:10px;flex-wrap:wrap}
+.member{display:flex;align-items:center;gap:10px;background:var(--sf2);border:1px solid var(--bd);border-radius:999px;padding:6px 15px 6px 6px}
+.member-n{font-size:13px;font-weight:600;line-height:1.3}
+.member-r{font-size:11.5px;color:var(--tx3);line-height:1.3}
+
+/* ── 모달 ── */
+.backdrop{position:fixed;inset:0;background:rgba(16,24,40,.45);display:grid;place-items:center;z-index:50;padding:24px}
+.modal{background:var(--sf);border-radius:var(--rx);width:580px;max-width:100%;max-height:88vh;display:flex;flex-direction:column;box-shadow:0 24px 60px -12px rgba(16,24,40,.42)}
+.modal-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:20px 24px 16px;border-bottom:1px solid var(--bd)}
+.modal-b{padding:20px 24px;display:flex;flex-direction:column;gap:16px;overflow:auto}
+.modal-f{padding:15px 24px;border-top:1px solid var(--bd);display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--sf2);border-radius:0 0 var(--rx) var(--rx)}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;height:44px;border:1px solid var(--bd2);border-radius:var(--r);background:var(--sf);font-weight:600;font-size:14px;display:flex;flex-direction:column;justify-content:center;gap:1px;color:var(--tx2)}
+.seg button.on{border-color:var(--b600);background:var(--b50);color:var(--b700);box-shadow:inset 0 0 0 1px var(--b600)}
+.seg .s{font-size:11px;font-weight:500;opacity:.85}
+.mrow{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--bd)}
+.mrow:last-child{border-bottom:none}
+.mrow select{height:36px;margin-left:auto;width:152px}
+.rolebadge{display:inline-flex;align-items:center;gap:5px;background:var(--b50);color:var(--b700);border:1px solid var(--b100);border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:700}
+.iconx{width:32px;height:32px;border-radius:8px;border:0;background:none;color:var(--tx3);display:grid;place-items:center;flex-shrink:0}
+.iconx:hover{background:var(--sf3);color:var(--tx)}
+.toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(8px);background:var(--tx);color:#fff;padding:13px 20px;border-radius:12px;font-size:13.5px;font-weight:500;z-index:99;opacity:0;transition:opacity .2s,transform .2s;box-shadow:0 12px 30px -8px rgba(16,24,40,.5);display:flex;align-items:center;gap:9px;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.hide{display:none!important}
+/* ── 설계서 모드(?spec=1) — 화면설계서 캡처용 요소 번호 ── */
+.sp{display:none}
+body.spec .sp{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;border-radius:50%;
+  background:#B42318;color:#fff;font-size:11.5px;font-weight:700;line-height:1;margin-right:6px;flex-shrink:0;
+  vertical-align:middle;box-shadow:0 0 0 2px #fff}
+body.spec .demo-bar{display:none}
+body.spec .spec-hide{display:none!important}
+body.spec.modal-open .sp{display:none}
+body.spec.modal-open .backdrop .sp{display:inline-flex}
+
+/* ── 로파이 와이어프레임 모드(&wire=1) ──
+   색 견본·미리보기·대체 색상 칩은 데이터이므로 실제 색을 유지한다. */
+body.wire{
+  --bg:#F2F2F2; --sf:#FFF; --sf2:#F7F7F7; --sf3:#EDEDED;
+  --bd:#D4D4D4; --bd2:#B0B0B0;
+  --tx:#1A1A1A; --tx2:#484848; --tx3:#6B6B6B;
+  --b50:#F0F0F0; --b100:#DCDCDC; --b200:#C4C4C4; --b400:#8C8C8C; --b500:#6E6E6E; --b600:#4A4A4A; --b700:#2B2B2B;
+  --suc:#333; --suc-t:#F0F0F0; --suc-b:#C4C4C4;
+  --wrn:#333; --wrn-t:#F0F0F0; --wrn-b:#C4C4C4;
+  --dng:#222; --dng-t:#EBEBEB; --dng-b:#BCBCBC;
+  --inf:#333; --inf-t:#F0F0F0; --inf-b:#C4C4C4;
+  --sh:none; --sh2:none; --sh3:none;
+  --r:4px; --rl:5px; --rx:6px;
+}
+body.wire .card,body.wire .pcard,body.wire .tbl,body.wire .item,body.wire .stat,body.wire .modal,
+body.wire .top,body.wire .side,body.wire .filters,body.wire .login-wrap{box-shadow:none!important}
+body.wire .hero{background:#EDEDED;color:#1A1A1A;border:1px dashed #A8A8A8;box-shadow:none}
+body.wire .hero::before,body.wire .hero::after{display:none}
+body.wire .hero p{color:#484848}
+body.wire .hero-tag{background:#fff;border-color:#B0B0B0;color:#333}
+body.wire .hero .btn{background:#fff;color:#1A1A1A;border:1px solid #4A4A4A;box-shadow:none}
+body.wire .center{background:#F2F2F2}
+body.wire .login-art{background:#EDEDED;color:#1A1A1A;border-right:1px dashed #A8A8A8}
+body.wire .login-art::after{display:none}
+body.wire .login-art p,body.wire .flow-d{color:#5A5A5A}
+body.wire .flow-ic{background:#fff;border:1px solid #A8A8A8}
+body.wire .flow-s:not(:last-child)::after{background:#B0B0B0}
+body.wire .brand svg,body.wire .login-art svg.logo,body.wire .login-art svg[class]{filter:grayscale(1)}
+body.wire .av{background:#8A8A8A!important}
+body.wire .bar>i{background:#6E6E6E}
+body.wire .sp{background:#1A1A1A;box-shadow:0 0 0 2px #fff}
+body.wire .imgph{width:250px;height:150px;border:1px dashed #8A8A8A;background:#F7F7F7;display:grid;place-items:center;
+  font-size:12px;color:#6B6B6B;letter-spacing:.1em;flex-shrink:0;border-radius:4px}
+body.wire .btn.pri{background:#4A4A4A;color:#fff}
+body.wire .fchip.on{background:#4A4A4A;color:#fff}
+body.wire .seg button.on{background:#EDEDED;border-color:#4A4A4A;color:#1A1A1A;box-shadow:inset 0 0 0 1px #4A4A4A}
+@media(max-width:1080px){
+  .split{flex-direction:column}.split>.l{flex:none;width:100%}
+  .hero img{display:none}
+  .login-wrap{flex-direction:column}.login-art{flex:none}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="logo" viewBox="0 0 400 400">
+<path d="M 200 248.9 A 128 128 0 0 1 200 27.2 A 128 128 0 0 1 200 248.9 Z" fill="#1E88E5"/>
+<path d="M 157.7 175.6 A 128 128 0 0 1 349.7 286.4 A 128 128 0 0 1 157.7 175.6 Z" fill="#0B57D0"/>
+<path d="M 242.3 175.6 A 128 128 0 0 1 50.3 286.4 A 128 128 0 0 1 242.3 175.6 Z" fill="#0B3B8F"/>
+<g stroke="#fff" stroke-width="21" stroke-linecap="round" stroke-linejoin="round" fill="none">
+<path d="M 132 140 L 200 158 L 268 140"/><path d="M 200 158 L 200 214"/><path d="M 154 272 L 200 214 L 246 272"/>
+</g>
+<circle cx="200" cy="118" r="25" fill="#fff"/>
+</symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+<symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1 0 1.6-.8 1.6-1.6 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-4-4-7.4-9-7.4Z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor" stroke="none"/><circle cx="10.5" cy="7.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="8.5" r="1.2" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 4.3 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0Z"/><path d="M12 9.5v4"/><circle cx="12" cy="17" r=".9" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-check-badge" viewBox="0 0 24 24"><path d="m9 12 2 2 4-4"/><path d="M12 2.8 14.4 5l3.1-.2.5 3 2.6 1.7-1.4 2.8 1.4 2.8-2.6 1.7-.5 3-3.1-.2L12 21.2 9.6 19l-3.1.2-.5-3L3.4 14.5l1.4-2.8-1.4-2.8L6 7.2l.5-3L9.6 5Z"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13"/><path d="m3 6 1.2 1.2L6.5 4.8M3 17.8 4.2 19l2.3-2.4"/><circle cx="4.2" cy="12" r="1" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 13 4.5 4.5L19 6.5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".9" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5.2l3.2 2"/></symbol>
+<symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
+<symbol id="i-undo" viewBox="0 0 24 24"><path d="M3 8h11a5 5 0 0 1 0 10H8"/><path d="m6.5 4.5-3.5 3.5 3.5 3.5"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="3.2"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.8v14.4L19 12 7 4.8Z"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></symbol>
+<symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M4.4 5.6 3 13v5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5l-1.4-7.4A2 2 0 0 0 17.6 4H6.4a2 2 0 0 0-2 1.6Z"/></symbol>
+</svg>
+
+<div id="app"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════
+   교체용 이미지 — 여기 값만 바꾸면 전체에 반영됩니다.
+   (지금은 임시 플레이스홀더 PNG. 실제 사진 주시면 이 5개만 교체)
+   ═══════════════════════════════════════════════════════════ */
+const IMG = {"hero": "data:image/png;base64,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"};
+
+// ===== WCAG 명도 대비 계산 =====
+function luminance(hex){
+  const h = hex.replace('#','');
+  const rgb = [0,2,4].map(i => parseInt(h.substr(i,2),16)/255);
+  const [r,g,b] = rgb.map(c => c <= 0.03928 ? c/12.92 : Math.pow((c+0.055)/1.055, 2.4));
+  return 0.2126*r + 0.7152*g + 0.0722*b;
+}
+function contrast(fg,bg){
+  const l1 = luminance(fg), l2 = luminance(bg);
+  const [hi,lo] = l1 > l2 ? [l1,l2] : [l2,l1];
+  return (hi+0.05)/(lo+0.05);
+}
+const isHex = v => /^#[0-9A-Fa-f]{6}$/.test(v);
+
+// 큰 텍스트 판정 (WCAG 5.4.3) — 18pt(24px) 이상 또는 14pt(18.7px) 이상 굵은 글씨
+function isLargeText(sizePx, weight){
+  return sizePx >= 24 || (sizePx >= 18.66 && weight >= 700);
+}
+// 요구 대비값 = 큰 텍스트 여부 × 목표 등급
+function requiredRatio(sizePx, weight, level){
+  const large = isLargeText(sizePx, weight);
+  if(level === 'AAA') return large ? 4.5 : 7;
+  return large ? 3.0 : 4.5;
+}
+const SPEC = new URLSearchParams(location.search).has('spec');   // 화면설계서 캡처 모드
+const WIRE = new URLSearchParams(location.search).has('wire');   // 로파이 와이어프레임 모드
+const sp = n => `<span class="sp" aria-hidden="true">${n}</span>`;
+const ico = (id,cls) => `<svg class="i ${cls||''}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
+
+/* 이니셜 아바타 — 외부 API·저장소 없이 이름만으로 생성한다.
+   배경색은 이름 해시로 고정되므로 같은 사람은 항상 같은 색이다.
+   흰 글자 기준 명도 대비 5.4:1 이상인 색만 팔레트에 넣었다. */
+const AV_PALETTE = ['#0B3B8F','#1A56A8','#3730A3','#5925DC','#0F766E','#065F46','#B54708','#9F1239'];
+function initials(name){
+  const n = String(name||'?').trim();
+  if(/^[A-Za-z]/.test(n)) return n.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
+  return n.length>=3 ? n.slice(-2) : n;   // 한글 3자 이름이면 성을 뺀 이름 2자
+}
+function avatar(name, px){
+  const s = px||36;
+  const txt = s>=30 ? initials(name) : initials(name).slice(0,1);   // 작은 크기에서는 한 글자만
+  let h=0; for(const c of String(name||'')) h=(h*31+c.charCodeAt(0))>>>0;
+  const bg = AV_PALETTE[h % AV_PALETTE.length];
+  return `<span class="av" role="img" aria-label="${esc(name||'')}" style="width:${s}px;height:${s}px;background:${bg};font-size:${Math.round(s*(txt.length>1?0.34:0.44))}px">${esc(txt)}</span>`;
+}
+
+const USAGE_LABEL = { BODY:'본문', CTA:'CTA 버튼', SUB:'보조 텍스트' };
+const WEIGHT_LABEL = { 400:'Regular (400)', 500:'Medium (500)', 700:'Bold (700)' };
+const CRITERIA = {
+  '5.3.3':'명확한 지시사항 제공','5.4.1':'색에 무관한 콘텐츠 인식',
+  '5.4.3':'텍스트 콘텐츠의 명도 대비','5.4.4':'콘텐츠 간의 구분',
+  '6.1.2':'초점 이동과 표시','6.4.3':'적절한 링크 텍스트'
+};
+const RULE_LABEL = { DETECTED:'검출됨', REVIEWING:'검토중', PENDING:'승인대기', CONFIRMED:'확정', REJECTED:'반려' };
+const CHK_LABEL = { WAITING:'대기', IN_PROGRESS:'구현중', DONE:'완료' };
+// 드롭다운 순서 = 실제 업무 흐름 순서 (등록 → 승인 → 구현)
+const ROLE_LABEL = { DESIGNER:'프로젝트 디자이너', UI_LEAD:'UI 리드', DEVELOPER:'개발자' };
+
+// ===== 상태 =====
+let seq = 100;
+const nid = () => ++seq;
+const now = () => { const d=new Date(); return `${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
+
+const S = {
+  authed: false,
+  role: 'DESIGNER',
+  userName: { UI_LEAD:'김승현', DESIGNER:'홍지수', DEVELOPER:'이민준' },
+  screen: 'AUTH',
+  projectId: 1,
+  projectSelected: false,   // 프로젝트를 한 번이라도 선택했는지 — 미선택이면 프로젝트 하위 화면 진입 불가
+  selectedRule: null,
+  filter: 'ALL',
+  apprFilter: 'ALL',        // 승인 대기함은 전역 조회 + 프로젝트 필터 (GET /api/rules?status=pending&projectId=)
+  modal: null,
+  projects: [
+    { id:1, client:'공공기관 A', name:'공공데이터 포털 고도화', level:'AA', status:'IN_PROGRESS',
+      members:[{name:'김승현',role:'UI_LEAD'},{name:'홍지수',role:'DESIGNER'},{name:'이민준',role:'DEVELOPER'},{name:'박서연',role:'DEVELOPER'}] },
+    { id:2, client:'금융기관 B', name:'금융 서비스 접근성 보완', level:'AAA', status:'IN_PROGRESS',
+      members:[{name:'김승현',role:'UI_LEAD'},{name:'홍지수',role:'DESIGNER'},{name:'이민준',role:'DEVELOPER'}] },
+    { id:3, client:'중앙행정기관 C', name:'통합 민원 시스템', level:'AA', status:'COMPLETED',
+      members:[{name:'김승현',role:'UI_LEAD'},{name:'박서연',role:'DESIGNER'},{name:'이민준',role:'DEVELOPER'}] }
+  ],
+  brandRules: [
+    { id:11, projectId:1, fg:'#767676', bg:'#FFFFFF', usage:'BODY', size:16, weight:400, ratio:4.54, required:4.5, passed:true },
+    { id:12, projectId:1, fg:'#A0A0A0', bg:'#F5F5F5', usage:'SUB', size:12, weight:400, ratio:2.40, required:4.5, passed:false }
+  ],
+  rules: [
+    { id:12, projectId:1, brandRuleId:12, status:'DETECTED', alt:null, altRatio:null, aux:'', rationale:'', criteria:['5.4.3','5.4.4'] }
+  ],
+  checklist: [],
+  history: [
+    { target:'RULE', id:12, from:null, to:'DETECTED', actor:'시스템', reason:'대비 검사로 충돌 검출', at:'09-07 09:12' }
+  ]
+};
+
+const P = () => S.projects.find(p => p.id === S.projectId);
+const brandOf = r => S.brandRules.find(b => b.id === r.brandRuleId);
+const histOf = (t,id) => S.history.filter(h => h.target===t && h.id===id).slice().reverse();
+
+/* 반려 이력 조회 — 상태는 정의서대로 「검토중」으로 회귀하므로(REQ-FUNC-009),
+   반려 사실과 사유는 상태값이 아니라 이력에서 읽는다.
+   재제출(PENDING)이나 확정(CONFIRMED)이 뒤따르면 해제된다. */
+function lastRejection(id){
+  let rej = null;
+  S.history.filter(h=>h.target==='RULE' && h.id===id).forEach(h=>{
+    if(h.to==='REJECTED') rej = h;
+    else if(h.to==='PENDING' || h.to==='CONFIRMED') rej = null;
+  });
+  return rej;
+}
+function log(target,id,from,to,reason){ S.history.push({target,id,from,to,actor:S.userName[S.role],reason:reason||'',at:now()}); }
+
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.innerHTML = ico('info') + `<span>${esc(msg)}</span>`; t.classList.add('on');
+  clearTimeout(t._t); t._t = setTimeout(()=>t.classList.remove('on'), 2400);
+}
+
+// ===== 화면 접근 권한 =====
+const MENU = {
+  UI_LEAD: [['PRJ','프로젝트 목록','grid'],['APPR','승인 대기함','check-badge']],
+  DESIGNER: [['PRJ','프로젝트 목록','grid'],['BRAND','브랜드 컬러','palette'],['RULE','충돌 규칙','alert']],
+  DEVELOPER: [['PRJ','프로젝트 목록','grid'],['DEV','체크리스트','list']]
+};
+const canAccess = s => s==='PRJ' || MENU[S.role].some(m => m[0]===s);
+// 프로젝트 선택 없이도 열 수 있는 화면
+const GLOBAL_SCREENS = ['PRJ','APPR'];
+
+function go(screen){
+  if(!canAccess(screen)){ toast('403 — 이 화면에 접근할 권한이 없습니다'); return; }
+  // 프로젝트 하위 화면은 프로젝트를 선택해야 열린다 (승인 대기함은 전역 조회라 예외)
+  if(!GLOBAL_SCREENS.includes(screen) && !S.projectSelected){ toast('먼저 프로젝트를 선택하세요'); return; }
+  S.screen = screen; render();
+}
+
+function switchRole(role){
+  S.role = role;
+  const first = MENU[role][0][0];
+  if(!canAccess(S.screen)) S.screen = first;
+  if(!GLOBAL_SCREENS.includes(S.screen) && !S.projectSelected) S.screen = 'PRJ';
+  S.selectedRule = null; S.modal = null;
+  render();
+}
+
+// ===== 렌더 =====
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function render(){
+  const app = document.getElementById('app');
+  document.body.classList.toggle('spec', SPEC);
+  document.body.classList.toggle('wire', WIRE);
+  if(!S.authed){ document.body.classList.remove('modal-open'); app.innerHTML = viewAuth(); bindAuth(); return; }
+  document.body.classList.toggle('modal-open', !!S.modal);
+  app.innerHTML = (SPEC?'':demoBar()) + topBar() + `<div class="body">${sideNav()}<div class="main" id="main"></div></div>`;
+  const main = document.getElementById('main');
+  const V = { PRJ:viewProjects, BRAND:viewBrand, RULE:viewRule, APPR:viewAppr, DEV:viewDev };
+  main.innerHTML = (V[S.screen] || viewProjects)();
+  bindMain();
+  bindDemo();
+}
+
+function demoBar(){
+  return `<div class="demo-bar">
+    <span class="dot"></span><span>프로토타입 데모 — 역할 전환</span>
+    <select id="roleSel" aria-label="역할 전환 — 번호 순서대로 시연하세요">${Object.keys(ROLE_LABEL).map((r,i)=>`<option value="${r}" ${S.role===r?'selected':''}>${i+1}. ${ROLE_LABEL[r]}</option>`).join('')}</select>
+    <span class="sp"></span>
+    <button id="logoutBtn">${ico('out','sm')}로그아웃</button>
+  </div>`;
+}
+function topBar(){
+  const p = P();
+  return `<header class="top">
+    <span class="brand"><svg class="logo" aria-hidden="true"><use href="#logo"/></svg>A11Y Manager</span>
+    ${['BRAND','RULE','DEV'].includes(S.screen) ? `<span class="crumb">${ico('arrow','sm')}<b>${esc(p.name)}</b><span class="grade">목표 ${p.level}</span></span>` : ''}
+    <div class="me">${SPEC?sp(1):''}${avatar(S.userName[S.role],36)}
+      <div><div class="me-n">${S.userName[S.role]}</div><div class="me-r">${ROLE_LABEL[S.role]}</div></div></div>
+  </header>`;
+}
+function sideNav(){
+  const pendingCount = S.rules.filter(r=>r.status==='PENDING').length;   // 승인 대기함은 전역
+  const openCount = S.rules.filter(r=>r.projectId===S.projectId && ['DETECTED','REVIEWING','REJECTED'].includes(r.status)).length;
+  const doneCount = S.checklist.filter(c=>c.status==='DONE').length;
+  const locked = !S.projectSelected;
+  const hasLocked = MENU[S.role].some(m=>!GLOBAL_SCREENS.includes(m[0]));
+  return `<nav class="side" aria-label="주 메뉴"><div class="side-t">${SPEC?sp(2):''}메뉴</div>` +
+    MENU[S.role].map(([k,label,icon])=>{
+      let cnt='';
+      const off = locked && !GLOBAL_SCREENS.includes(k);
+      if(!off && k==='RULE'&&openCount) cnt=`<span class="cnt">${openCount}</span>`;
+      if(k==='APPR'&&pendingCount) cnt=`<span class="cnt">${pendingCount}</span>`;
+      return `<button class="nav ${S.screen===k?'on':''}" data-go="${k}" ${off?'aria-disabled="true"':''}>${ico(icon)}<span>${label}</span>${cnt}</button>`;
+    }).join('') +
+    (locked&&hasLocked?`<div class="nav-hint">${ico('info','sm')}<span>프로젝트를 선택하면 열립니다</span></div>`:'') +
+    `<div class="side-foot">
+      <div style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px">${ico('spark','sm')}KWCAG 2.2</div>
+      <div class="cap" style="line-height:1.5">등록한 색상은 목표 등급 기준으로 자동 검사됩니다.</div>
+      <div class="cap">완료 처리 ${doneCount}건</div>
+    </div></nav>`;
+}
+
+// --- 로그인 ---
+function viewAuth(){
+  return `<div class="center"><div class="login-wrap">
+    <div class="login-art">
+      <div style="display:flex;align-items:center;gap:9px;font-weight:700;font-size:16px;position:relative;z-index:1">
+        <svg style="width:28px;height:28px" aria-hidden="true"><use href="#logo"/></svg>A11Y Manager</div>
+      <h3>브랜드 색상, 등록하면 바로 판정</h3>
+      <p>디자이너 · UI 리드 · 개발자가 한 흐름에서 접근성 규칙을 확정합니다.</p>
+      <div class="flow">
+        ${[['palette','브랜드 컬러 등록','목표 등급 기준 자동 검사'],
+           ['alert','충돌 규칙 대안 작성','대체 색상 · 보조 신호 · 근거'],
+           ['check-badge','UI 리드 승인','판단 근거 검토 후 확정'],
+           ['list','개발 체크리스트','확정된 색상만 전달']]
+          .map(([i,t,s],n)=>`<div class="flow-s"><span class="flow-ic">${ico(i,'sm')}</span>
+            <div><div class="flow-t">${t}</div><div class="flow-d">${s}</div></div></div>`).join('')}
+      </div>
+    </div>
+    <form class="login" id="loginForm">
+      <div><h1 style="font-size:21px">로그인</h1><div class="sub">조직 계정으로 접속합니다</div></div>
+      <div class="col"><label for="email">${sp(1)}이메일</label><div class="in"><input id="email" type="email" placeholder="name@company.com" value="hong@example.com"></div></div>
+      <div class="col"><label for="pw">${sp(2)}비밀번호</label><div class="in" id="pwBox">${ico('lock','sm')}<input id="pw" type="password" placeholder="비밀번호" value="demo1234"></div>
+        <span class="errmsg hide" id="authErr">${sp(4)}${ico('alert','sm')}이메일 또는 비밀번호를 확인하세요 (401)</span></div>
+      <div class="col spec-hide"><label for="roleInit">역할 (데모)</label>
+        <select class="in" id="roleInit">${Object.keys(ROLE_LABEL).map((r,i)=>`<option value="${r}" ${r==='DESIGNER'?'selected':''}>${i+1}. ${ROLE_LABEL[r]}</option>`).join('')}</select></div>
+      <button class="btn pri" type="submit" style="width:100%">${sp(3)}로그인${ico('arrow','sm')}</button>
+      <div class="cap" style="text-align:center">계정 문의는 조직 관리자에게</div>
+    </form>
+  </div></div>`;
+}
+function bindAuth(){
+  document.getElementById('loginForm').addEventListener('submit', e=>{
+    e.preventDefault();
+    const em = document.getElementById('email').value.trim();
+    const pw = document.getElementById('pw').value.trim();
+    if(!em || !pw){
+      document.getElementById('authErr').classList.remove('hide');
+      document.getElementById('pwBox').classList.add('err');
+      return;
+    }
+    S.role = document.getElementById('roleInit').value;
+    S.authed = true; S.screen = 'PRJ'; render();
+  });
+}
+
+// --- 프로젝트 목록 ---
+const TEAM = [
+  { n:'홍지수', r:'프로젝트 디자이너' },
+  { n:'김승현', r:'UI 리드' },
+  { n:'이민준', r:'개발자' },
+  { n:'박서연', r:'퍼블리셔' }
+];
+/* REQ-FUNC-003 · SCR-PRJ-001 — 프로젝트 생성 및 구성원 역할 지정 (UI 리드 전용)
+   POST /api/projects → projects, project_members */
+let newPrj = { name:'', client:'', level:'AA', members:{}, touched:false };
+function resetNewPrj(){ newPrj = { name:'', client:'', level:'AA', members:{'김승현':'UI_LEAD'}, touched:false }; }
+function npErrors(){
+  const assigned = Object.values(newPrj.members).filter(Boolean);
+  return {
+    name:   !newPrj.name.trim(),
+    client: !newPrj.client.trim(),
+    member: assigned.length === 0
+  };
+}
+function modalNewProject(){
+  const e = npErrors(), t = newPrj.touched;
+  const assigned = Object.values(newPrj.members).filter(Boolean).length;
+  const noLead = assigned>0 && !Object.values(newPrj.members).includes('UI_LEAD');
+  const LEVELS = [['AA','일반 공공·금융 프로젝트 기준'],['AAA','더 엄격한 대비 기준']];
+  return `<div class="backdrop" id="npBackdrop"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="npTitle">
+    <div class="modal-h">
+      <div><h2 id="npTitle">프로젝트 생성</h2><div class="cap" style="margin-top:4px">고객사와 목표 등급을 정하고 구성원 역할을 지정합니다</div></div>
+      <button class="iconx" id="npClose" aria-label="닫기">${ico('x')}</button>
+    </div>
+    <div class="modal-b">
+      <div class="col"><label for="npName">${sp(1)}프로젝트명</label>
+        <div class="in ${t&&e.name?'err':''}"><input id="npName" value="${esc(newPrj.name)}" placeholder="예) 공공데이터 포털 고도화" maxlength="60"></div>
+        ${t&&e.name?`<span class="errmsg">${ico('alert','sm')}프로젝트명을 입력하세요 (400)</span>`:''}</div>
+
+      <div class="col"><label for="npClient">${sp(2)}고객사명</label>
+        <div class="in ${t&&e.client?'err':''}"><input id="npClient" value="${esc(newPrj.client)}" placeholder="예) 공공기관 A" maxlength="60"></div>
+        ${t&&e.client?`<span class="errmsg">${ico('alert','sm')}고객사명을 입력하세요 (400)</span>`:''}</div>
+
+      <div class="col"><label id="npLevelLabel">${sp(3)}목표 준수 등급</label>
+        <div class="seg" role="group" aria-labelledby="npLevelLabel">
+          ${LEVELS.map(([v,d])=>`<button type="button" class="${newPrj.level===v?'on':''}" data-lv="${v}" aria-pressed="${newPrj.level===v}">
+            <span>${v}</span><span class="s">${d}</span></button>`).join('')}
+        </div></div>
+
+      <div class="col"><label>${sp(4)}구성원 역할 지정</label>
+        <div class="tbl" style="padding:2px 14px">
+          ${TEAM.map(m=>`<div class="mrow">${avatar(m.n,32)}
+            <div><div class="member-n">${m.n}</div><div class="member-r">${m.r}</div></div>
+            <select class="in" data-mem="${m.n}" aria-label="${m.n} 역할">
+              <option value="">미배정</option>
+              ${Object.keys(ROLE_LABEL).map(r=>`<option value="${r}" ${newPrj.members[m.n]===r?'selected':''}>${ROLE_LABEL[r]}</option>`).join('')}
+            </select></div>`).join('')}
+        </div>
+        <span class="cap" id="npCount">배정 ${assigned}명</span>
+        ${t&&e.member?`<span class="errmsg">${ico('alert','sm')}구성원을 한 명 이상 배정하세요 (400)</span>`:''}
+        ${noLead?`<span class="cap" style="color:var(--wrn)">UI 리드가 없으면 승인 단계가 진행되지 않습니다</span>`:''}</div>
+    </div>
+    <div class="modal-f">
+      <span class="cap">UI 리드만 생성할 수 있습니다</span>
+      <div class="btns"><button class="btn sec" id="npCancel">취소</button>
+        <button class="btn pri" id="npSubmit">${sp(5)}${ico('plus','sm')}생성</button></div>
+    </div>
+  </div></div>`;
+}
+
+function viewProjects(){
+  // 역할별로 "내가 지금 처리할 건수"를 계산한다. GET /api/projects 응답에 포함된다
+  const myTask = (pid) => {
+    const rs = S.rules.filter(r=>r.projectId===pid);
+    if(S.role==='DESIGNER') return { n: rs.filter(r=>['DETECTED','REVIEWING','REJECTED'].includes(r.status)).length, label:'대안 작성 대기' };
+    if(S.role==='UI_LEAD')  return { n: rs.filter(r=>r.status==='PENDING').length, label:'승인 대기' };
+    return { n: S.checklist.filter(c=>{const r=S.rules.find(x=>x.id===c.ruleId); return r&&r.projectId===pid&&c.status!=='DONE';}).length, label:'구현 대기' };
+  };
+  const totalOpen = S.projects.reduce((a,p)=>a+myTask(p.id).n,0);
+  const allRules = S.rules.length, confirmed = S.rules.filter(r=>r.status==='CONFIRMED').length;
+  const fails = S.brandRules.filter(b=>b.passed===false).length;
+
+  const rows = S.projects.map(p=>{
+    const rs = S.rules.filter(r=>r.projectId===p.id);
+    const done = rs.filter(r=>r.status==='CONFIRMED').length;
+    const pct = rs.length ? Math.round(done/rs.length*100) : 0;
+    const t = myTask(p.id);
+    const mem = p.members||[];
+    const mine = mem.find(m=>m.name===S.userName[S.role]);   // project_members.role — 프로젝트별 내 역할
+    return `<button class="pcard" data-prj="${p.id}">
+      <div class="pc-top">
+        <div style="display:flex;gap:12px;min-width:0">
+          <span class="pc-ic">${ico('doc')}</span>
+          <div style="min-width:0"><div class="pc-n">${SPEC?sp(6):''}${esc(p.name)}</div>
+          <div class="cap" style="margin-top:3px">${esc(p.client)} · 목표 ${p.level}</div>
+          <div class="rolebadge" style="margin-top:7px">${ico('user','sm')}내 역할 · ${mine?ROLE_LABEL[mine.role]:'미배정'}</div></div>
+        </div>
+        <span class="bd ${p.status==='COMPLETED'?'CONFIRMED':'REVIEWING'}">${p.status==='COMPLETED'?'완료':'진행중'}</span>
+      </div>
+      <div class="task-box" style="background:${t.n?'var(--wrn-t)':'var(--sf2)'};border:1px solid ${t.n?'var(--wrn-b)':'var(--bd)'}">
+        <span style="font-size:13px;font-weight:600;display:flex;align-items:center;gap:7px;color:${t.n?'var(--wrn)':'var(--tx3)'}">${SPEC?sp(7):''}${ico(t.n?'clock':'check','sm')}${t.label}</span>
+        <span style="font-size:16px;font-weight:700;color:${t.n?'var(--wrn)':'var(--tx3)'}">${t.n}건</span>
+      </div>
+      <div><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--tx3);margin-bottom:6px;font-weight:600"><span>${SPEC?sp(8):''}규칙 확정률</span><span>${done} / ${rs.length}건 · ${pct}%</span></div>
+      <div class="bar"><i style="width:${pct}%"></i></div></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--bd);padding-top:12px">
+        <span class="avatars">${mem.slice(0,3).map(m=>avatar(m.name,26)).join('')}${mem.length>3?`<span class="more">+${mem.length-3}</span>`:''}</span>
+        <span style="font-size:12.5px;font-weight:600;color:var(--b600);display:flex;align-items:center;gap:5px">열기${ico('arrow','sm')}</span>
+      </div>
+    </button>`;
+  }).join('');
+
+  return `<div class="pagehead">
+      <div><h1>안녕하세요, ${S.userName[S.role]}님</h1><div class="sub">오늘 처리할 항목 ${totalOpen}건이 있습니다</div></div>
+      ${S.role==='UI_LEAD'?`<button class="btn pri" id="newPrj">${sp(3)}${ico('plus','sm')}프로젝트 생성</button>`:''}
+    </div>
+    ${S.modal==='NEW_PRJ' ? modalNewProject() : ''}
+
+    <section class="hero">
+      <div class="hero-c">
+        <div class="hero-tags"><span class="hero-tag">KWCAG 2.2</span><span class="hero-tag">명도 대비 자동 검사</span><span class="hero-tag">승인 워크플로우</span></div>
+        <h2>색상 규칙, 등록부터 개발 전달까지 한 흐름으로</h2>
+        <p>브랜드 컬러를 등록하면 목표 등급 기준으로 통과 여부를 즉시 판정하고, 미달 건은 대안 작성 → 승인 → 구현 체크리스트로 자동 연결됩니다.</p>
+        <button class="btn" id="toProjects">프로젝트 선택하기${ico('arrow','sm')}</button>
+      </div>
+      ${WIRE?'<div class="imgph">IMAGE</div>':`<img src="${IMG.hero}" alt="">`}
+    </section>
+
+    <div class="stats">
+      <div class="stat">${sp(4)}<span class="stat-ic ic-b">${ico('doc')}</span><div><div class="stat-v">${S.projects.length}</div><div class="stat-l">참여 프로젝트</div></div></div>
+      <div class="stat"><span class="stat-ic ic-w">${ico('clock')}</span><div><div class="stat-v">${totalOpen}</div><div class="stat-l">내 처리 대기</div></div></div>
+      <div class="stat"><span class="stat-ic ic-d">${ico('alert')}</span><div><div class="stat-v">${fails}</div><div class="stat-l">대비 미달 색상</div></div></div>
+      <div class="stat"><span class="stat-ic ic-s">${ico('check-badge')}</span><div><div class="stat-v">${confirmed}<span style="font-size:14px;color:var(--tx3);font-weight:500"> / ${allRules}</span></div><div class="stat-l">규칙 확정</div></div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h2>${sp(5)}팀 멤버</h2><span class="cap">${TEAM.length}명</span></div>
+      <div class="members">${TEAM.map(m=>`<div class="member">${avatar(m.n,32)}<div><div class="member-n">${m.n}</div><div class="member-r">${m.r}</div></div></div>`).join('')}</div>
+    </div>
+
+    <div id="myProjects" style="scroll-margin-top:80px">
+      <div class="card-h" style="margin-bottom:12px"><h2>내 프로젝트</h2>
+        <span class="cap">${S.projectSelected?'선택한 프로젝트의 메뉴가 좌측에 열려 있습니다':'프로젝트를 선택하면 좌측 메뉴가 열립니다'}</span></div>
+      <div class="pgrid">${rows}</div></div>`;
+}
+
+// --- 브랜드 컬러 ---
+let form = { rows: [
+  { usage:'BODY', fg:'#1A1A1A', bg:'#FFFFFF', size:16, weight:400 },
+  { usage:'CTA',  fg:'#FFFFFF', bg:'#4D9FFF', size:14, weight:500 },
+  { usage:'SUB',  fg:'#A0A0A0', bg:'#F5F5F5', size:12, weight:400 }
+]};
+function resetForm(){ form = { rows: [
+  { usage:'BODY', fg:'#1A1A1A', bg:'#FFFFFF', size:16, weight:400 },
+  { usage:'CTA',  fg:'#FFFFFF', bg:'#4D9FFF', size:14, weight:500 },
+  { usage:'SUB',  fg:'#A0A0A0', bg:'#F5F5F5', size:12, weight:400 }
+]}; }
+function viewBrand(){
+  const p = P();
+  const list = S.brandRules.filter(b=>b.projectId===S.projectId);
+  const failCount = list.filter(b=>b.passed===false).length;
+
+  const calc = r => {
+    const valid = isHex(r.fg) && isHex(r.bg);
+    const ratio = valid ? contrast(r.fg, r.bg) : null;
+    const large = isLargeText(r.size, r.weight);
+    const req = requiredRatio(r.size, r.weight, p.level);
+    return { valid, ratio, large, req, pass: ratio!=null && ratio >= req };
+  };
+  const results = form.rows.map(calc);
+  const allValid = results.every(x=>x.valid);
+  const failNow = results.filter(x=>x.valid && !x.pass).length;
+
+  const inputRow = (r,i) => {
+    const c = results[i];
+    return `<tr>
+      <td style="font-weight:700;white-space:nowrap">${USAGE_LABEL[r.usage]}</td>
+      <td><div class="in" style="height:36px;padding:0 8px"><input type="color" data-fgp="${i}" value="${isHex(r.fg)?r.fg:'#000000'}" aria-label="${USAGE_LABEL[r.usage]} 전경색"><input data-fg="${i}" value="${esc(r.fg)}" maxlength="7" style="width:78px" aria-label="${USAGE_LABEL[r.usage]} 전경색 HEX"></div></td>
+      <td><div class="in" style="height:36px;padding:0 8px"><input type="color" data-bgp="${i}" value="${isHex(r.bg)?r.bg:'#FFFFFF'}" aria-label="${USAGE_LABEL[r.usage]} 배경색"><input data-bg="${i}" value="${esc(r.bg)}" maxlength="7" style="width:78px" aria-label="${USAGE_LABEL[r.usage]} 배경색 HEX"></div></td>
+      <td><div class="in" style="height:36px;padding:0 8px;width:76px"><input type="number" data-size="${i}" value="${r.size}" min="8" max="72" style="width:100%" aria-label="${USAGE_LABEL[r.usage]} 크기"></div></td>
+      <td><select class="in" data-weight="${i}" style="height:36px;padding:0 26px 0 8px;width:96px" aria-label="${USAGE_LABEL[r.usage]} 굵기">${Object.keys(WEIGHT_LABEL).map(w=>`<option value="${w}" ${String(r.weight)===w?'selected':''}>${w}</option>`).join('')}</select></td>
+      <td class="cap">${c.large?'큰 텍스트':'일반'}</td>
+      <td class="num" style="font-weight:700;color:${c.valid?(c.pass?'var(--suc)':'var(--dng)'):'inherit'}">${c.ratio!=null?c.ratio.toFixed(2)+':1':'—'}</td>
+      <td class="num" style="color:var(--tx3)">${c.req}:1</td>
+      <td>${c.valid?`<span class="bd ${c.pass?'ok':'no'}">${c.pass?'통과':'미달'}</span>`:'<span class="errmsg">형식 오류</span>'}</td>
+    </tr>`;
+  };
+
+  const B = form.rows[0], C = form.rows[1], U = form.rows[2];
+
+  return `<div class="pagehead"><div><h1>브랜드 컬러 등록</h1>
+    <div class="sub">요소별 색상을 등록하면 <b>${p.level}</b> 기준 통과 여부를 바로 알려드립니다</div></div>
+    <span class="bd ${failCount?'no':'ok'}">${failCount?`미달 ${failCount}건`:'미달 없음'}</span></div>
+
+  <div class="card">
+    <div class="card-h"><div style="display:flex;align-items:center;gap:9px"><span class="stat-ic ic-b" style="width:34px;height:34px;border-radius:10px">${ico('palette','sm')}</span><h2>${sp(1)}요소별 색상 설정</h2></div>
+      <span class="cap">${form.rows.length}개 요소</span></div>
+    <div class="tbl tbl-scroll" style="margin-bottom:10px"><table>
+      <thead><tr><th scope="col">적용 요소</th><th scope="col">전경색</th><th scope="col">배경색</th><th scope="col">크기(px)</th><th scope="col">굵기</th><th scope="col">${sp(2)}판정 기준</th><th scope="col" class="num">현재 대비</th><th scope="col" class="num">요구 대비</th><th scope="col">${sp(3)}결과</th></tr></thead>
+      <tbody>${form.rows.map(inputRow).join('')}</tbody>
+    </table></div>
+    <div class="note" style="margin-bottom:18px">${ico('info','sm')}<span>큰 글씨는 기준이 낮습니다 — 24px 이상, 또는 18.7px 이상이면서 굵으면 3:1만 넘으면 됩니다 (KWCAG 5.4.3)</span></div>
+
+    <div class="preview" style="margin-bottom:18px">
+      <div class="preview-h">${sp(4)}${ico('eye','sm')}이렇게 보입니다</div>
+      <div class="preview-b" style="background:${isHex(B.bg)?B.bg:'#FFF'}">
+        <div style="color:${isHex(B.fg)?B.fg:'#000'};font-size:${B.size}px;font-weight:${B.weight};line-height:1.6">브랜드 컬러가 적용된 본문 텍스트입니다. 읽기 어렵다면 대비를 조정해야 합니다.</div>
+        <div style="color:${isHex(U.fg)?U.fg:'#888'};font-size:${U.size}px;font-weight:${U.weight};background:${isHex(U.bg)?U.bg:'transparent'};padding:7px 10px;border-radius:8px;align-self:flex-start">보조 텍스트 — 캡션이나 도움말에 쓰입니다</div>
+        <div class="pv-btn" style="background:${isHex(C.bg)?C.bg:'#000'};color:${isHex(C.fg)?C.fg:'#FFF'};font-size:${C.size}px;font-weight:${C.weight}">CTA 버튼</div>
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
+      <span class="cap">${allValid ? (failNow?`${failNow}건이 기준을 못 넘었습니다. 등록하면 충돌 규칙으로 넘어갑니다`:'모두 기준을 통과했습니다') : '색상을 #RRGGBB 형식으로 입력하세요 (400)'}</span>
+      <div class="btns"><button class="btn sec" id="resetFormBtn">${ico('undo','sm')}초기화</button>
+      <button class="btn pri" id="doCheck" ${allValid?'':'disabled'}>${sp(5)}${ico('play','sm')}등록하고 검사</button></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card-h" style="margin-bottom:12px">
+      <h2>${sp(6)}등록된 브랜드 컬러</h2><span class="cap">${list.length}건 · 미달 ${failCount}건</span></div>
+    ${list.length ? `<div class="tbl tbl-scroll"><table>
+      <thead><tr><th scope="col">적용 요소</th><th scope="col">전경 / 배경</th><th scope="col">텍스트</th><th scope="col" class="num">현재 대비값</th><th scope="col" class="num">요구 대비값</th><th scope="col">판정</th></tr></thead>
+      <tbody>${list.map(b=>`<tr>
+        <td style="font-weight:600">${USAGE_LABEL[b.usage]}</td>
+        <td><span style="display:inline-flex;align-items:center;gap:6px"><span class="chip" style="background:${b.fg}"></span>${b.fg}<span style="color:var(--tx3)">/</span><span class="chip" style="background:${b.bg}"></span>${b.bg}</span></td>
+        <td class="cap">${b.size}px · ${b.weight}${isLargeText(b.size,b.weight)?' · 큰 텍스트':''}</td>
+        <td class="num" style="font-weight:700">${b.ratio!=null?b.ratio.toFixed(2)+':1':'—'}</td>
+        <td class="num" style="color:var(--tx3)">${b.required!=null?b.required+':1':'—'}</td>
+        <td>${b.passed==null?'<span class="cap">미검사</span>':`<span class="bd ${b.passed?'ok':'no'}">${b.passed?'통과':'미달'}</span>`}</td></tr>`).join('')}</tbody></table></div>`
+      : `<div class="empty"><span class="empty-ic">${ico('palette','lg')}</span><div style="font-size:16px;font-weight:700">아직 등록한 색상이 없습니다</div><div class="cap">본문·CTA·보조 텍스트 색상을 등록해 보세요</div></div>`}
+  </div>
+
+  ${failCount ? `<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;background:var(--wrn-t);border-color:var(--wrn-b)">
+    <span style="display:flex;align-items:center;gap:10px;color:var(--wrn);font-weight:600;font-size:13.5px">${ico('alert')}${SPEC?sp(7):''}${failCount}건이 충돌 규칙으로 넘어갔습니다. 대안을 정해 주세요</span>
+    <button class="btn sec" data-go="RULE">충돌 규칙으로 이동${ico('arrow','sm')}</button></div>` : ''}`;
+}
+
+// --- 충돌 규칙 ---
+let ruleForm = { forId:null, alt:'', aux:'', rationale:'' };
+function viewRule(){
+  const p = P();
+  const open = S.rules.filter(r=>r.projectId===S.projectId && ['DETECTED','REVIEWING','REJECTED'].includes(r.status));
+  const head = `<div class="pagehead"><div><h1>충돌 규칙</h1><div class="sub">기준을 못 넘은 색상에 쓸 대안을 정하고 승인을 요청하세요</div></div>
+    <span class="bd ${open.length?'PENDING':'ok'}">미해결 ${open.length}건</span></div>`;
+  if(!open.length) return head +
+    `<div class="empty"><span class="empty-ic">${ico('check-badge','lg')}</span><div style="font-size:16px;font-weight:700">지금 처리할 충돌이 없습니다</div>
+    <div class="cap">등록한 색상이 모두 통과했거나, 승인을 기다리는 중입니다</div>
+    <button class="btn sec" data-go="BRAND" style="margin-top:6px">${ico('palette','sm')}브랜드 컬러 등록하기</button></div>`;
+
+  if(!S.selectedRule || !open.find(r=>r.id===S.selectedRule)) S.selectedRule = open[0].id;
+  const r = S.rules.find(x=>x.id===S.selectedRule);
+  const b = brandOf(r);
+  // 반려되어 돌아온 건은 앞서 제출한 내용을 그대로 불러와 수정할 수 있게 한다
+  if(ruleForm.forId !== r.id) ruleForm = { forId:r.id, alt:r.alt||'', aux:r.aux||'', rationale:r.rationale||'' };
+  const altValid = isHex(ruleForm.alt);
+  const altRatio = altValid ? contrast(ruleForm.alt, b.bg) : null;
+  const altPass = altRatio!=null && altRatio >= b.required;
+  const canSubmit = altValid && altPass && ruleForm.rationale.trim().length>0;
+
+  return head + `<div class="split">
+    <div class="l"><h2 style="margin-bottom:12px">${sp(1)}미해결 규칙 ${open.length}건</h2>
+      ${open.map(x=>{const bb=brandOf(x); const rj=lastRejection(x.id);
+        return `<button class="item ${x.id===S.selectedRule?'on':''}" data-rule="${x.id}">
+        <div class="it-t"><span style="display:flex;align-items:center;gap:7px"><span class="chip" style="background:${bb.fg}"></span>${bb.fg} · ${USAGE_LABEL[bb.usage]}</span><span class="bd ${x.status}">${RULE_LABEL[x.status]}</span></div>
+        <div class="it-s">${ico('alert','sm')}${bb.ratio.toFixed(2)}:1 → 요구 ${bb.required}:1</div>
+        ${rj?`<div class="it-s" style="color:var(--dng);font-weight:600">${ico('undo','sm')}반려 후 재작성 필요 · ${esc(rj.actor)}</div>`:''}</button>`}).join('')}
+    </div>
+    <div class="r">
+      <div class="card"><div class="card-h"><h2>${sp(2)}규칙 상세</h2><span class="cap">RULE-${r.id}</span></div>
+        <div class="kv"><span class="kv-k">브랜드 컬러</span><span class="kv-v" style="display:flex;align-items:center;gap:7px;justify-content:flex-end"><span class="chip" style="background:${b.fg}"></span>${b.fg}<span style="color:var(--tx3)">/</span><span class="chip" style="background:${b.bg}"></span>${b.bg}</span></div>
+        <div class="kv"><span class="kv-k">용도 · 목표 등급</span><span class="kv-v">${USAGE_LABEL[b.usage]} · ${p.level}</span></div>
+        <div class="kv"><span class="kv-k">현재 대비값</span><span class="kv-v" style="color:var(--dng)">${b.ratio.toFixed(2)} : 1</span></div>
+        <div class="kv"><span class="kv-k">요구 대비값</span><span class="kv-v">${b.required} : 1</span></div>
+        <div class="kv"><span class="kv-k">관련 검사항목</span><span class="kv-v" style="font-weight:500">${r.criteria.map(c=>`${c} ${CRITERIA[c]}`).join('<br>')}</span></div>
+        <div class="kv"><span class="kv-k">규칙 상태</span><span class="kv-v"><span class="bd ${r.status}">${RULE_LABEL[r.status]}</span></span></div>
+      </div>
+      ${(()=>{ const rj=lastRejection(r.id); return rj ? `<div class="note err">${ico('alert','sm')}
+        <span>${sp(3)}<b>반려됨</b> — ${esc(rj.actor)} · ${rj.at}<br>사유: ${esc(rj.reason||'사유 없음')}<br>
+        <span style="opacity:.85">대안을 수정해 다시 승인을 요청하세요. 규칙 상태는 「검토중」으로 되돌아왔습니다.</span></span></div>` : ''; })()}
+      <div class="card"><h2>대안 작성</h2>
+        <div class="col" style="margin-bottom:14px"><label for="alt">${sp(4)}대체 색상</label>
+          <div class="in ${ruleForm.alt && !altValid ?'err':''}"><input type="color" id="altPick" value="${altValid?ruleForm.alt:b.fg}" aria-label="대체 색상 선택"><input id="alt" value="${esc(ruleForm.alt)}" placeholder="#RRGGBB" maxlength="7">
+          ${altRatio!=null?`<span class="bd ${altPass?'ok':'no'}">${altRatio.toFixed(2)}:1 · ${altPass?'기준 충족':'기준 미달'}</span>`:''}</div>
+          ${ruleForm.alt && !altValid ? `<span class="errmsg">${ico('alert','sm')}HEX 형식이 올바르지 않습니다 (400)</span>`:''}
+          ${altValid && !altPass ? `<span class="errmsg">${ico('alert','sm')}기준을 넘는 색상이어야 승인을 요청할 수 있습니다</span>`:''}</div>
+        <div class="col" style="margin-bottom:14px"><label for="aux">${sp(5)}보조 신호 방안</label>
+          <textarea id="aux" placeholder="색 말고 무엇으로 구분할지 — 아이콘, 밑줄 등">${esc(ruleForm.aux)}</textarea></div>
+        <div class="col"><label for="rationale">${sp(6)}작성 근거</label>
+          <textarea id="rationale" placeholder="왜 이 색으로 정했는지">${esc(ruleForm.rationale)}</textarea></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:16px;flex-wrap:wrap">
+          <span class="cap" id="submitHint">${canSubmit?'':(!altValid?'대체 색상을 정하세요':(!altPass?'기준을 넘는 색상이어야 승인을 요청할 수 있습니다':'왜 이 색으로 정했는지 적어 주세요'))}</span>
+          <div class="btns">
+          <button class="btn sec" id="saveDraft">임시 저장</button>
+          <button class="btn pri" id="reqApproval" ${canSubmit?'':'disabled'}>${sp(7)}${ico('check','sm')}승인 요청</button></div></div>
+      </div>
+      <div class="card"><h2>${sp(8)}변경 이력</h2>
+        ${histOf('RULE',r.id).map(h=>`<div class="hist"><span class="hist-d">${h.at}</span><span>${esc(h.actor)} · ${RULE_LABEL[h.from]||'생성'} → <b>${RULE_LABEL[h.to]}</b>${h.reason?` (${esc(h.reason)})`:''}</span></div>`).join('')}
+      </div>
+    </div>
+  </div>`;
+}
+
+// --- 승인 대기함 ---
+let rejectReason = '';
+/* REQ-FUNC-008 · SCR-APPR-001 — 배정된 승인대기 규칙을 프로젝트와 무관하게 전역 조회한다.
+   GET /api/rules?status=pending  (프로젝트 필터는 선택 파라미터) */
+function viewAppr(){
+  const all = S.rules.filter(r=>r.status==='PENDING');
+  const pend = S.apprFilter==='ALL' ? all : all.filter(r=>r.projectId===+S.apprFilter);
+  const prjOf = r => S.projects.find(x=>x.id===r.projectId) || {};
+  const cntOf = pid => all.filter(r=>r.projectId===pid).length;
+  const head = `<div class="pagehead"><div><h1>승인 대기함</h1><div class="sub">참여 중인 모든 프로젝트의 승인 요청을 한 곳에서 검토합니다</div></div>
+    <span class="bd ${all.length?'PENDING':'ok'}">전체 대기 ${all.length}건</span></div>`;
+  if(!all.length) return head +
+    `<div class="empty"><span class="empty-ic">${ico('inbox','lg')}</span><div style="font-size:16px;font-weight:700">검토할 요청이 없습니다</div>
+    <div class="cap">디자이너가 대안을 올리면 여기에 표시됩니다</div></div>`;
+
+  const chips = `<div class="filters">
+    <button class="fchip ${S.apprFilter==='ALL'?'on':''}" data-appr="ALL">${SPEC?sp(1):''}전체 ${all.length}</button>
+    ${S.projects.filter(p=>cntOf(p.id)).map(p=>`<button class="fchip ${String(S.apprFilter)===String(p.id)?'on':''}" data-appr="${p.id}">${esc(p.name)} ${cntOf(p.id)}</button>`).join('')}
+  </div>`;
+
+  if(!pend.length) return head + chips +
+    `<div class="empty"><span class="empty-ic">${ico('inbox','lg')}</span><div class="cap">이 프로젝트에는 대기 중인 요청이 없습니다</div></div>`;
+
+  if(!S.selectedRule || !pend.find(r=>r.id===S.selectedRule)) S.selectedRule = pend[0].id;
+  const r = S.rules.find(x=>x.id===S.selectedRule);
+  const b = brandOf(r);
+  const reqBy = (histOf('RULE',r.id).find(h=>h.to==='PENDING')||{}).actor || '—';
+
+  const rp = prjOf(r);
+  return head + chips + `<div class="split">
+    <div class="l"><h2 style="margin-bottom:12px">${sp(2)}승인 대기 ${pend.length}건</h2>
+      ${pend.map(x=>{const bb=brandOf(x);const who=(histOf('RULE',x.id).find(h=>h.to==='PENDING')||{}).actor||'—';
+        return `<button class="item ${x.id===S.selectedRule?'on':''}" data-rule="${x.id}">
+        <div class="it-t"><span style="display:flex;align-items:center;gap:7px"><span class="chip" style="background:${bb.fg}"></span>${bb.fg} · ${USAGE_LABEL[bb.usage]}</span><span class="bd PENDING">승인대기</span></div>
+        <div class="it-s">${avatar(who,18)}${esc(who)} · ${bb.ratio.toFixed(2)}:1 → ${x.altRatio?x.altRatio.toFixed(2):'—'}:1</div>
+        <div class="it-s" style="color:var(--tx3)">${ico('doc','sm')}${esc(prjOf(x).name||'—')}</div></button>`}).join('')}
+    </div>
+    <div class="r">
+      <div class="card"><div class="card-h"><h2>${sp(3)}판단 근거 검토</h2><span class="cap">RULE-${r.id}</span></div>
+        <div class="kv"><span class="kv-k">프로젝트</span><span class="kv-v">${esc(rp.name||'—')} <span style="color:var(--tx3);font-weight:500">· ${esc(rp.client||'')} · 목표 ${rp.level||'—'}</span></span></div>
+        <div class="kv"><span class="kv-k">색상 변경</span><span class="kv-v" style="display:flex;align-items:center;gap:7px;justify-content:flex-end"><span class="chip" style="background:${b.fg}"></span>${b.fg}${ico('arrow','sm')}<span class="chip" style="background:${r.alt}"></span>${r.alt}</span></div>
+        <div class="kv"><span class="kv-k">대비값 변화</span><span class="kv-v">${b.ratio.toFixed(2)}:1 → <span style="color:var(--suc)">${r.altRatio.toFixed(2)}:1</span> <span style="color:var(--tx3);font-weight:500">(요구 ${b.required}:1)</span></span></div>
+        <div class="kv"><span class="kv-k">보조 신호 방안</span><span class="kv-v" style="font-weight:400;max-width:420px">${esc(r.aux)||'—'}</span></div>
+        <div class="kv"><span class="kv-k">작성 근거</span><span class="kv-v" style="font-weight:400;max-width:420px">${esc(r.rationale)||'—'}</span></div>
+        <div class="kv"><span class="kv-k">요청자</span><span class="kv-v" style="display:flex;align-items:center;gap:7px;justify-content:flex-end">${avatar(reqBy,22)}${esc(reqBy)}</span></div>
+      </div>
+      <div class="card"><h2>승인 처리</h2>
+        <div class="col"><label for="reason">${sp(4)}반려 사유 (반려 시 필수)</label>
+          <textarea id="reason" placeholder="반려 이유를 적으면 디자이너에게 전달됩니다">${esc(rejectReason)}</textarea></div>
+        <div class="btns" style="margin-top:18px">
+          <button class="btn dng" id="doReject" ${rejectReason.trim()?'':'disabled'}>${sp(5)}${ico('x','sm')}반려</button>
+          <button class="btn pri" id="doApprove">${ico('check','sm')}승인</button></div>
+      </div>
+      <div class="card"><h2>${sp(6)}변경 이력</h2>
+        ${histOf('RULE',r.id).map(h=>`<div class="hist"><span class="hist-d">${h.at}</span><span>${esc(h.actor)} · ${RULE_LABEL[h.from]||'생성'} → <b>${RULE_LABEL[h.to]}</b>${h.reason?` (${esc(h.reason)})`:''}</span></div>`).join('')}
+      </div>
+    </div>
+  </div>`;
+}
+
+// --- 개발자 체크리스트 ---
+function viewDev(){
+  const all = S.checklist.filter(c=>{
+    const r = S.rules.find(x=>x.id===c.ruleId);
+    return r && r.projectId===S.projectId && r.status==='CONFIRMED';
+  });
+  const items = S.filter==='ALL' ? all : all.filter(c=>c.status===S.filter);
+  const cnt = k => all.filter(c=>c.status===k).length;
+
+  const NEXT = { WAITING:['IN_PROGRESS','구현 시작'], IN_PROGRESS:['DONE','구현 완료'] };
+  // 완료 처리 전까지 이전 상태로 되돌릴 수 있다
+  const PREV = { IN_PROGRESS:['WAITING','대기로 되돌리기'], DONE:['IN_PROGRESS','구현중으로 되돌리기'] };
+  const pct = all.length ? Math.round(cnt('DONE')/all.length*100) : 0;
+
+  return `<div class="pagehead"><div><h1>구현 체크리스트</h1><div class="sub">여기 있는 색상을 그대로 적용하세요. 승인이 끝난 것만 표시됩니다</div></div></div>
+  ${all.length?`<div class="stats">
+    <div class="stat">${sp(1)}<span class="stat-ic ic-b">${ico('list')}</span><div><div class="stat-v">${all.length}</div><div class="stat-l">전체 항목</div></div></div>
+    <div class="stat"><span class="stat-ic ic-i">${ico('play')}</span><div><div class="stat-v">${cnt('IN_PROGRESS')}</div><div class="stat-l">구현중</div></div></div>
+    <div class="stat"><span class="stat-ic ic-s">${ico('check')}</span><div><div class="stat-v">${cnt('DONE')}</div><div class="stat-l">완료</div></div></div>
+    <div class="stat" style="flex-direction:column;align-items:stretch;gap:8px"><div style="display:flex;justify-content:space-between"><span class="stat-l">진행률</span><span style="font-weight:700">${pct}%</span></div><div class="bar"><i style="width:${pct}%"></i></div></div>
+  </div>`:''}
+  <div class="filters">
+    <button class="fchip ${S.filter==='ALL'?'on':''}" data-filter="ALL">${SPEC?sp(2):''}전체 ${all.length}</button>
+    ${['WAITING','IN_PROGRESS','DONE'].map(k=>`<button class="fchip ${S.filter===k?'on':''}" data-filter="${k}">${CHK_LABEL[k]} ${cnt(k)}</button>`).join('')}
+  </div>
+  ${all.length ? `<div class="tbl tbl-scroll"><table>
+    <thead><tr><th scope="col">규칙 ID</th><th scope="col">${sp(3)}적용할 색상</th><th scope="col" class="num">적용 / 기준 대비값</th><th scope="col">검사항목</th><th scope="col">상태</th><th scope="col">${sp(4)}처리</th></tr></thead>
+    <tbody>${items.map(c=>{
+      const r = S.rules.find(x=>x.id===c.ruleId); const b = brandOf(r);
+      const nx = NEXT[c.status]; const pv = PREV[c.status];
+      return `<tr>
+        <td class="cap" style="font-weight:600">RULE-${r.id}</td>
+        <td><span style="display:inline-flex;align-items:center;gap:7px;font-weight:600"><span class="chip" style="background:${r.alt}"></span>${r.alt}</span> <span class="cap">· ${USAGE_LABEL[b.usage]}</span></td>
+        <td class="num" style="font-weight:700">${r.altRatio.toFixed(2)}:1 <span style="color:var(--tx3);font-weight:500">/ ${b.required}:1</span></td>
+        <td class="cap">${r.criteria.join(', ')}</td>
+        <td><span class="bd ${c.status}">${CHK_LABEL[c.status]}</span></td>
+        <td><div style="display:flex;align-items:center;gap:2px">${nx?`<button class="btn sec sm" data-chk="${c.id}" data-to="${nx[0]}">${nx[1]}</button>`:`<span class="cap" style="display:inline-flex;align-items:center;gap:4px;color:var(--suc)">${ico('check','sm')}완료</span>`}
+        ${pv?`<button class="btn link" data-chk="${c.id}" data-to="${pv[0]}" title="${pv[1]}">되돌리기</button>`:''}
+        <button class="btn link" data-hist="${c.id}">${SPEC?sp(5):''}이력</button></div></td></tr>`}).join('')}
+    </tbody></table></div>
+    ${items.length?'':`<div class="empty"><span class="empty-ic">${ico('list','lg')}</span><div class="cap">이 상태인 항목이 없습니다</div></div>`}`
+    : `<div class="empty"><span class="empty-ic">${ico('list','lg')}</span><div style="font-size:16px;font-weight:700">아직 적용할 색상이 없습니다</div>
+       <div class="cap">승인이 끝나면 여기에 표시됩니다</div></div>`}
+  <div class="note">${SPEC?sp(6):''}${ico('lock','sm')}<span>색상 기준은 여기서 바꿀 수 없습니다 (403)</span></div>
+  <div id="panelBox"></div>`;
+}
+
+// ===== 이벤트 =====
+function bindDemo(){
+  const rs = document.getElementById('roleSel');
+  if(rs) rs.addEventListener('change', e=>switchRole(e.target.value));
+  const lo = document.getElementById('logoutBtn');
+  if(lo) lo.addEventListener('click', ()=>{ S.authed=false; S.projectSelected=false; S.screen='AUTH'; render(); });
+}
+
+function bindNewPrj(){
+  const bd = document.getElementById('npBackdrop');
+  if(!bd) return;
+  const close = ()=>{ S.modal=null; render(); };
+  document.getElementById('npClose').addEventListener('click', close);
+  document.getElementById('npCancel').addEventListener('click', close);
+  bd.addEventListener('mousedown', e=>{ if(e.target===bd) close(); });
+  document.addEventListener('keydown', function esc(e){
+    if(e.key==='Escape'){ document.removeEventListener('keydown', esc); close(); }
+  });
+
+  const nm=document.getElementById('npName'), cl=document.getElementById('npClient');
+  nm.addEventListener('input', e=>{ newPrj.name=e.target.value; });
+  cl.addEventListener('input', e=>{ newPrj.client=e.target.value; });
+  nm.focus();
+
+  document.querySelectorAll('[data-lv]').forEach(el=>el.addEventListener('click',()=>{
+    newPrj.level=el.dataset.lv; render();
+  }));
+  document.querySelectorAll('[data-mem]').forEach(el=>el.addEventListener('change',e=>{
+    newPrj.members[el.dataset.mem]=e.target.value;
+    const n=Object.values(newPrj.members).filter(Boolean).length;
+    const c=document.getElementById('npCount'); if(c) c.textContent=`배정 ${n}명`;
+  }));
+
+  document.getElementById('npSubmit').addEventListener('click',()=>{
+    newPrj.touched=true;
+    const e=npErrors();
+    if(e.name||e.client||e.member){ toast('400 — 필수 입력값을 확인하세요'); render(); return; }
+    const id=nid();
+    S.projects.push({
+      id, client:newPrj.client.trim(), name:newPrj.name.trim(), level:newPrj.level, status:'IN_PROGRESS',
+      members:Object.entries(newPrj.members).filter(([,v])=>v).map(([name,role])=>({name,role}))
+    });
+    S.modal=null;
+    toast(`「${newPrj.name.trim()}」 프로젝트를 만들었습니다`);
+    render();
+  });
+}
+
+function bindMain(){
+  document.querySelectorAll('[data-go]').forEach(el=>el.addEventListener('click',()=>go(el.dataset.go)));
+  document.querySelectorAll('[data-prj]').forEach(el=>el.addEventListener('click',()=>{
+    S.projectId = +el.dataset.prj; S.selectedRule=null; S.projectSelected=true;
+    if(S.role==='UI_LEAD') S.apprFilter = String(S.projectId);
+    go(MENU[S.role][1] ? MENU[S.role][1][0] : 'PRJ');
+  }));
+  const tp = document.getElementById('toProjects');
+  if(tp) tp.addEventListener('click',()=>{
+    const box=document.getElementById('myProjects');
+    box.scrollIntoView({behavior:'smooth',block:'start'});
+    const first=box.querySelector('[data-prj]'); if(first) setTimeout(()=>first.focus(),450);
+  });
+  const np = document.getElementById('newPrj');
+  if(np) np.addEventListener('click',()=>{
+    if(S.role!=='UI_LEAD'){ toast('403 — UI 리드만 프로젝트를 생성할 수 있습니다'); return; }
+    resetNewPrj(); S.modal='NEW_PRJ'; render();
+  });
+  bindNewPrj();
+
+  // 승인 대기함 프로젝트 필터
+  document.querySelectorAll('[data-appr]').forEach(el=>el.addEventListener('click',()=>{
+    S.apprFilter = el.dataset.appr; S.selectedRule=null; rejectReason=''; render();
+  }));
+
+  // 브랜드 화면 — 요소별 표 입력
+  document.querySelectorAll('[data-fg]').forEach(el=>{
+    const i=+el.dataset.fg;
+    const upd=()=>{ form.rows[i].fg=el.value.trim().toUpperCase(); render(); };
+    el.addEventListener('change',upd); el.addEventListener('blur',upd);
+  });
+  document.querySelectorAll('[data-bg]').forEach(el=>{
+    const i=+el.dataset.bg;
+    const upd=()=>{ form.rows[i].bg=el.value.trim().toUpperCase(); render(); };
+    el.addEventListener('change',upd); el.addEventListener('blur',upd);
+  });
+  document.querySelectorAll('[data-fgp]').forEach(el=>el.addEventListener('input',e=>{ form.rows[+el.dataset.fgp].fg=e.target.value.toUpperCase(); render(); }));
+  document.querySelectorAll('[data-bgp]').forEach(el=>el.addEventListener('input',e=>{ form.rows[+el.dataset.bgp].bg=e.target.value.toUpperCase(); render(); }));
+  document.querySelectorAll('[data-size]').forEach(el=>el.addEventListener('change',e=>{ form.rows[+el.dataset.size].size=Math.max(8,Math.min(72,+e.target.value||16)); render(); }));
+  document.querySelectorAll('[data-weight]').forEach(el=>el.addEventListener('change',e=>{ form.rows[+el.dataset.weight].weight=+e.target.value; render(); }));
+
+  const rf=document.getElementById('resetFormBtn');
+  if(rf) rf.addEventListener('click',()=>{ resetForm(); render(); });
+
+  const dc=document.getElementById('doCheck');
+  if(dc) dc.addEventListener('click',()=>{
+    const p=P(); let created=0, passed=0;
+    form.rows.forEach(r=>{
+      const ratio=contrast(r.fg,r.bg);
+      const req=requiredRatio(r.size,r.weight,p.level);
+      const ok=ratio>=req;
+      const b={id:nid(),projectId:S.projectId,fg:r.fg.toUpperCase(),bg:r.bg.toUpperCase(),usage:r.usage,size:r.size,weight:r.weight,ratio,required:req,passed:ok};
+      S.brandRules.push(b);
+      if(ok){ passed++; }
+      else {
+        const rule={id:b.id,projectId:S.projectId,brandRuleId:b.id,status:'DETECTED',alt:null,altRatio:null,aux:'',rationale:'',criteria:['5.4.3']};
+        S.rules.push(rule);
+        S.history.push({target:'RULE',id:rule.id,from:null,to:'DETECTED',actor:'시스템',reason:'대비 검사로 충돌 검출',at:now()});
+        created++;
+      }
+    });
+    toast(created?`${form.rows.length}건 등록 — 미달 ${created}건이 충돌 규칙으로 생성되었습니다`:`${form.rows.length}건 모두 기준을 충족합니다`);
+    render();
+  });
+
+  // 규칙 선택
+  document.querySelectorAll('[data-rule]').forEach(el=>el.addEventListener('click',()=>{
+    S.selectedRule=+el.dataset.rule; ruleForm={forId:null,alt:'',aux:'',rationale:''}; rejectReason=''; render();
+  }));
+
+  // 대안 작성
+  const alt=document.getElementById('alt');
+  if(alt){
+    const sync=()=>{ ruleForm.alt=alt.value.trim(); ruleForm.aux=document.getElementById('aux').value; ruleForm.rationale=document.getElementById('rationale').value; };
+    alt.addEventListener('change',()=>{sync();render();});
+    alt.addEventListener('blur',()=>{sync();render();});
+    document.getElementById('altPick').addEventListener('input',e=>{ ruleForm.alt=e.target.value.toUpperCase(); render(); });
+    document.getElementById('aux').addEventListener('input',sync);
+    document.getElementById('rationale').addEventListener('input',()=>{ sync(); const btn=document.getElementById('reqApproval');
+      const r=S.rules.find(x=>x.id===S.selectedRule); const b=brandOf(r);
+      const ok=isHex(ruleForm.alt)&&contrast(ruleForm.alt,b.bg)>=b.required&&ruleForm.rationale.trim();
+      if(btn) btn.disabled=!ok;
+      const hint=document.getElementById('submitHint');
+      if(hint){ const av=isHex(ruleForm.alt); const ap=av&&contrast(ruleForm.alt,b.bg)>=b.required;
+        hint.textContent = ok?'':(!av?'대체 색상을 정하세요':(!ap?'기준을 넘는 색상이어야 승인을 요청할 수 있습니다':'왜 이 색으로 정했는지 적어 주세요')); } });
+    document.getElementById('saveDraft').addEventListener('click',()=>{
+      sync(); const r=S.rules.find(x=>x.id===S.selectedRule); const from=r.status;
+      r.alt=ruleForm.alt||null; r.aux=ruleForm.aux; r.rationale=ruleForm.rationale;
+      if(r.status!=='REVIEWING'){ r.status='REVIEWING'; log('RULE',r.id,from,'REVIEWING',''); }
+      toast('임시 저장했습니다'); render();
+    });
+    const ra=document.getElementById('reqApproval');
+    if(ra) ra.addEventListener('click',()=>{
+      sync(); const r=S.rules.find(x=>x.id===S.selectedRule); const b=brandOf(r); const from=r.status;
+      r.alt=ruleForm.alt.toUpperCase(); r.altRatio=contrast(r.alt,b.bg); r.aux=ruleForm.aux; r.rationale=ruleForm.rationale;
+      r.status='PENDING'; log('RULE',r.id,from,'PENDING','');
+      ruleForm={forId:null,alt:'',aux:'',rationale:''}; S.selectedRule=null;
+      toast(`승인을 요청했습니다. UI 리드가 검토합니다`); render();
+    });
+  }
+
+  // 승인 처리
+  const rsn=document.getElementById('reason');
+  if(rsn){
+    rsn.addEventListener('input',e=>{ rejectReason=e.target.value; const b=document.getElementById('doReject'); if(b) b.disabled=!rejectReason.trim(); });
+    document.getElementById('doApprove').addEventListener('click',()=>{
+      const r=S.rules.find(x=>x.id===S.selectedRule);
+      r.status='CONFIRMED'; log('RULE',r.id,'PENDING','CONFIRMED','');
+      S.checklist.push({id:nid(),ruleId:r.id,status:'WAITING'});
+      const c=S.checklist[S.checklist.length-1];
+      S.history.push({target:'CHK',id:c.id,from:null,to:'WAITING',actor:'시스템',reason:'규칙 확정으로 체크리스트 생성',at:now()});
+      rejectReason=''; S.selectedRule=null;
+      toast(`승인했습니다. 개발자 체크리스트에 전달됩니다`); render();
+    });
+    document.getElementById('doReject').addEventListener('click',()=>{
+      const r=S.rules.find(x=>x.id===S.selectedRule);
+      r.status='REJECTED'; log('RULE',r.id,'PENDING','REJECTED',rejectReason.trim());
+      r.status='REVIEWING'; log('RULE',r.id,'REJECTED','REVIEWING',rejectReason.trim());
+      toast(`반려했습니다. 디자이너에게 사유가 전달됩니다`); rejectReason=''; S.selectedRule=null; render();
+    });
+  }
+
+  // 체크리스트
+  document.querySelectorAll('[data-filter]').forEach(el=>el.addEventListener('click',()=>{ S.filter=el.dataset.filter; render(); }));
+  document.querySelectorAll('[data-chk]').forEach(el=>el.addEventListener('click',()=>{
+    const c=S.checklist.find(x=>x.id===+el.dataset.chk); const from=c.status; c.status=el.dataset.to;
+    S.history.push({target:'CHK',id:c.id,from,to:c.status,actor:S.userName[S.role],reason:'',at:now()});
+    toast(`${CHK_LABEL[c.status]}(으)로 바꿨습니다`); render();
+  }));
+  document.querySelectorAll('[data-hist]').forEach(el=>el.addEventListener('click',()=>{
+    const c=S.checklist.find(x=>x.id===+el.dataset.hist);
+    const box=document.getElementById('panelBox');
+    box.innerHTML=`<div class="card"><h2>체크리스트 이력 · RULE-${c.ruleId}</h2>
+      ${S.history.filter(h=>h.target==='CHK'&&h.id===c.id).slice().reverse().map(h=>`<div class="hist"><span class="hist-d">${h.at}</span><span>${esc(h.actor)} · ${CHK_LABEL[h.from]||'생성'} → <b>${CHK_LABEL[h.to]}</b>${h.reason?` (${esc(h.reason)})`:''}</span></div>`).join('')}</div>`;
+    box.scrollIntoView({behavior:'smooth',block:'nearest'});
+  }));
+
+}
+
+render();
+</script>
+</body>
+</html>

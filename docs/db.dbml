@@ -1,0 +1,226 @@
+// ============================================================
+// 접근성 규칙 관리 시스템 (A11Y Manager) — DB 다이어그램
+// 임채환 / 2026-09-08
+//
+// 요구사항정의서 v2, 화면설계서 v2.0 기준
+// 조직 단위 설치를 전제하므로 organizations 엔터티는 두지 않는다.
+// 프로젝트 목록의 집계값(stats)은 계산 필드이므로 테이블로 만들지 않는다.
+// ============================================================
+
+Project A11YManager {
+  database_type: 'PostgreSQL'
+  Note: '브랜드 컬러와 접근성 기준의 충돌을 설계 단계에서 확정하고, 판단 이력을 남기는 시스템'
+}
+
+// ── 열거형 ───────────────────────────────────────────────
+
+Enum project_role {
+  UI_LEAD    [note: 'UI 리드 — 프로젝트 생성, 구성원 지정, 규칙 승인·반려']
+  DESIGNER   [note: '프로젝트 디자이너 — 브랜드 컬러 등록, 대안 작성']
+  DEVELOPER  [note: '개발자 — 확정 규칙 조회, 체크리스트 처리']
+}
+
+Enum target_level {
+  AA
+  AAA
+}
+
+Enum project_status {
+  IN_PROGRESS
+  COMPLETED
+}
+
+Enum color_usage {
+  BODY  [note: '본문']
+  CTA   [note: 'CTA 버튼']
+  SUB   [note: '보조 텍스트']
+}
+
+// 반려는 상태로 두지 않는다. 반려된 규칙은 검토중으로 돌아가 다시 작성 대상이 되므로,
+// 「반려됨」은 머무는 상태가 아니라 지나간 사건이다.
+// 사건의 사실·사유·시각은 status_history 에, 목록에서 한눈에 보기 위한 표식은
+// rules.last_rejected_at 에 둔다.
+Enum rule_status {
+  DETECTED   [note: '검출됨 — 대비 검사로 미달 확인']
+  REVIEWING  [note: '검토중 — 대안 작성 중 또는 반려되어 회귀']
+  PENDING    [note: '승인대기 — UI 리드 검토 대기']
+  CONFIRMED  [note: '확정 — 개발 체크리스트로 전달']
+}
+
+Enum checklist_status {
+  WAITING      [note: '대기']
+  IN_PROGRESS  [note: '구현중']
+  DONE         [note: '완료']
+}
+
+Enum history_actor_type {
+  USER    [note: '사용자가 변경']
+  SYSTEM  [note: '대비 검사·규칙 확정 등 시스템이 생성']
+}
+
+// ── 1. 사용자 ────────────────────────────────────────────
+
+Table users {
+  id            bigserial    [pk, note: 'PK']
+  email         varchar(255) [not null, unique, note: '로그인 ID (REQ-FUNC-001)']
+  password_hash varchar(255) [not null, note: '단방향 해시. 원문 저장 금지 (REQ-NFN-002)']
+  name          varchar(50)  [not null, note: '화면 상단·이력·요청자 표시에 사용']
+  is_active     boolean      [not null, default: true]
+  created_at    timestamptz  [not null, default: `now()`]
+  updated_at    timestamptz  [not null, default: `now()`]
+
+  Note: '계정 생성과 초대는 조직 관리자가 별도로 수행하므로 이 서비스 범위 밖이다.'
+}
+
+// ── 2. 프로젝트 ──────────────────────────────────────────
+
+Table projects {
+  id           bigserial      [pk]
+  name         varchar(60)    [not null, note: '프로젝트명 (REQ-FUNC-003)']
+  client_name  varchar(60)    [not null, note: '고객사명']
+  target_level target_level   [not null, default: 'AA', note: '목표 준수 등급 — REQ-FUNC-005 판정 기준']
+  status       project_status [not null, default: 'IN_PROGRESS']
+  created_by   bigint         [not null, ref: > users.id, note: '생성한 UI 리드']
+  created_at   timestamptz    [not null, default: `now()`]
+  updated_at   timestamptz    [not null, default: `now()`]
+
+  Indexes {
+    created_by
+  }
+}
+
+// ── 3. 프로젝트 구성원 (users N:M projects) ──────────────
+
+Table project_members {
+  id         bigserial    [pk]
+  project_id bigint       [not null, ref: > projects.id]
+  user_id    bigint       [not null, ref: > users.id]
+  role       project_role [not null, note: '이 프로젝트에서의 역할. 사용자 전역 역할이 아니다 (REQ-FUNC-002 내 역할)']
+  joined_at  timestamptz  [not null, default: `now()`]
+
+  Indexes {
+    (project_id, user_id) [unique, name: 'uq_project_member']
+    user_id
+  }
+  Note: 'users ↔ projects 다대다 연결 테이블. 목록 조회 시 members 배열과 myRole의 근거가 된다.'
+}
+
+// ── 4. 브랜드 컬러 ───────────────────────────────────────
+
+Table brand_rules {
+  id             bigserial    [pk]
+  project_id     bigint       [not null, ref: > projects.id]
+  usage_type     color_usage  [not null, note: '적용 요소 — 본문 / CTA / 보조 텍스트']
+  fg_color       char(7)      [not null, note: '전경색 #RRGGBB (REQ-FUNC-004)']
+  bg_color       char(7)      [not null, note: '배경색 #RRGGBB']
+  font_size_px   smallint     [not null, note: '글자 크기 8~72. 큰 텍스트 판정에 필요']
+  font_weight    smallint     [not null, note: '400 / 500 / 700']
+  is_large_text  boolean      [not null, note: '24px 이상 또는 18.7px 이상이면서 700 (KWCAG 5.4.3)']
+  contrast_ratio decimal(5,2) [not null, note: '계산된 현재 대비값']
+  required_ratio decimal(3,1) [not null, note: '목표 등급과 큰 텍스트 여부로 정해진 요구 대비값']
+  passed         boolean      [not null, note: 'contrast_ratio >= required_ratio']
+  created_by     bigint       [not null, ref: > users.id, note: '등록한 디자이너']
+  created_at     timestamptz  [not null, default: `now()`]
+
+  Indexes {
+    project_id
+    (project_id, passed) [name: 'idx_brand_rules_project_passed']
+  }
+  Note: '대비 계산은 클라이언트에서 수행하고(REQ-NFN-001), 서버는 결과와 판정을 저장한다.'
+}
+
+// ── 5. 충돌 규칙 ─────────────────────────────────────────
+
+Table rules {
+  id            bigserial    [pk]
+  project_id    bigint       [not null, ref: > projects.id, note: '조회 성능을 위한 비정규화. brand_rules를 통해서도 도달 가능']
+  brand_rule_id bigint       [not null, unique, ref: - brand_rules.id, note: '미달 브랜드 컬러 1건당 규칙 1건 (1:1)']
+  status        rule_status  [not null, default: 'DETECTED']
+  alt_color     char(7)      [null, note: '대체 색상 — 제출 시 필수 (REQ-FUNC-007)']
+  alt_ratio     decimal(5,2) [null, note: '대체 색상의 대비값. required_ratio 이상이어야 제출 가능']
+  aux_signal    text         [null, note: '보조 신호 방안 — 선택 입력. KWCAG 5.4.1 / 5.4.4 대응']
+  rationale     text         [null, note: '작성 근거 — 제출 시 필수. 판단을 남기는 것이 이 서비스의 목적']
+  requested_by  bigint       [null, ref: > users.id, note: '승인을 요청한 디자이너']
+  requested_at  timestamptz  [null]
+  decided_by    bigint       [null, ref: > users.id, note: '승인 또는 반려한 UI 리드']
+  decided_at    timestamptz  [null]
+  last_rejected_at timestamptz [null, note: '최근 반려 시각. 반려 시 갱신, 재제출 시 NULL 초기화. 목록에서 「반려 후 재작성 필요」 표시 근거 (REQ-FUNC-009)']
+  version       integer      [not null, default: 1, note: '낙관적 잠금 — 동시 승인 충돌 시 409 (REQ-FUNC-009)']
+  created_at    timestamptz  [not null, default: `now()`]
+  updated_at    timestamptz  [not null, default: `now()`]
+
+  Indexes {
+    (project_id, status) [name: 'idx_rules_project_status']
+    status               [name: 'idx_rules_status', note: '승인 대기함 전역 조회 (REQ-FUNC-008)']
+  }
+  Note: '''
+  상태 전이: 검출됨 → 검토중 → 승인대기 → 확정. 반려 시 사유와 함께 검토중으로 회귀한다.
+  반려 여부는 last_rejected_at 로 판정하고, 사유는 status_history 에서 읽는다.
+  '''
+}
+
+// ── 6. 검사항목 (KWCAG) ──────────────────────────────────
+
+Table criteria {
+  code        varchar(10)  [pk, note: 'KWCAG 항목 번호 — 5.4.3 등']
+  title       varchar(100) [not null, note: '항목명 — 텍스트 콘텐츠의 명도 대비 등']
+  description text         [null]
+
+  Note: '색·명도·시각적 구분과 직접 관련된 5개만 사용한다: 5.3.3, 5.4.1, 5.4.3, 5.4.4, 6.1.2'
+}
+
+// ── 7. 규칙-검사항목 (rules N:M criteria) ────────────────
+
+Table rule_criteria {
+  id            bigserial   [pk]
+  rule_id       bigint      [not null, ref: > rules.id]
+  criterion_code varchar(10) [not null, ref: > criteria.code]
+
+  Indexes {
+    (rule_id, criterion_code) [unique, name: 'uq_rule_criterion']
+  }
+  Note: 'rules ↔ criteria 다대다 연결 테이블. 규칙 하나가 여러 검사항목에 걸린다.'
+}
+
+// ── 8. 구현 체크리스트 ───────────────────────────────────
+
+Table checklist_items {
+  id          bigserial        [pk]
+  rule_id     bigint           [not null, unique, ref: - rules.id, note: '규칙 확정 시 1건 생성 (1:1)']
+  project_id  bigint           [not null, ref: > projects.id, note: '프로젝트별 조회용 비정규화']
+  status      checklist_status [not null, default: 'WAITING']
+  updated_by  bigint           [null, ref: > users.id, note: '마지막으로 상태를 바꾼 개발자']
+  created_at  timestamptz      [not null, default: `now()`]
+  updated_at  timestamptz      [not null, default: `now()`]
+
+  Indexes {
+    (project_id, status) [name: 'idx_checklist_project_status']
+  }
+  Note: '확정 규칙에서만 생성된다. 미확정 규칙은 화면과 API 응답 모두에서 제외한다 (REQ-NFN-003).'
+}
+
+// ── 9. 상태 변경 이력 ────────────────────────────────────
+
+Table status_history {
+  id                bigserial          [pk]
+  rule_id           bigint             [null, ref: > rules.id, note: '규칙 이력이면 채운다']
+  checklist_item_id bigint             [null, ref: > checklist_items.id, note: '체크리스트 이력이면 채운다']
+  from_status       varchar(20)        [null, note: '이전 상태. 최초 생성이면 NULL']
+  to_status         varchar(20)        [not null, note: '변경된 상태']
+  actor_type        history_actor_type [not null, default: 'USER']
+  actor_id          bigint             [null, ref: > users.id, note: 'actor_type=SYSTEM이면 NULL']
+  reason            text               [null, note: '반려 사유 등. 반려 시 필수 (REQ-FUNC-009)']
+  changed_at        timestamptz        [not null, default: `now()`]
+
+  Indexes {
+    (rule_id, changed_at)           [name: 'idx_history_rule']
+    (checklist_item_id, changed_at) [name: 'idx_history_checklist']
+  }
+  Note: '''
+  rule_id와 checklist_item_id 중 정확히 하나만 채운다 (CHECK 제약).
+  영구 보존하며 삭제하지 않는다 (REQ-NFN-005).
+  to_status 에는 rule_status 값 외에 REJECTED 가 사건으로 기록된다.
+  반려는 지속 상태가 아니라 이력에 남는 사건이므로 rules.status 에는 저장하지 않는다.
+  목록에서의 반려 표시는 rules.last_rejected_at 로 판정하고, 사유는 이 표에서 읽는다.
+  '''
+}

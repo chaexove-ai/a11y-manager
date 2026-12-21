@@ -1,0 +1,887 @@
+openapi: 3.0.3
+
+info:
+  title: 접근성 규칙 관리 시스템 (A11Y Manager) API
+  version: "2.0.0"
+  description: |
+    브랜드 컬러와 접근성 기준의 충돌을 설계 단계에서 확정하고,
+    개발자에게는 확정된 규칙만 전달하며, 판단 이력을 남기는 시스템의 API 명세.
+
+    작성자: 임채환
+    기준 문서: 요구사항정의서 v2, 화면설계서 v2.0, DB 다이어그램
+
+    - 필드명은 API에서 camelCase, DB에서 snake_case를 쓴다. 각 스키마에 대응 컬럼을 명시했다.
+    - 명도 대비 계산은 클라이언트에서 수행하고(REQ-NFN-001), 서버는 결과와 판정을 저장한다.
+    - 인증 방식(Security Schemes)은 과제 범위에서 제외한다.
+
+servers:
+  - url: /api
+    description: 기본 경로
+
+tags:
+  - name: 인증
+    description: REQ-FUNC-001 · SCR-AUTH-001
+  - name: 프로젝트
+    description: REQ-FUNC-002, REQ-FUNC-003 · SCR-PRJ-001
+  - name: 브랜드 컬러
+    description: REQ-FUNC-004, REQ-FUNC-005 · SCR-BRAND-001
+  - name: 충돌 규칙
+    description: REQ-FUNC-006, REQ-FUNC-007 · SCR-RULE-001
+  - name: 승인
+    description: REQ-FUNC-008, REQ-FUNC-009 · SCR-APPR-001
+  - name: 구현 체크리스트
+    description: REQ-FUNC-010, REQ-FUNC-011 · SCR-DEV-001
+
+paths:
+
+  # ── 인증 ────────────────────────────────────────────────
+  /auth/login:
+    post:
+      tags: [인증]
+      summary: 이메일 로그인
+      description: |
+        REQ-FUNC-001 · SCR-AUTH-001 ③
+        비밀번호는 단방향 해시와 대조한다(REQ-NFN-002). 원문은 저장하지 않는다.
+        인증 실패 시 어느 필드가 틀렸는지는 응답에 포함하지 않는다.
+        테이블: users
+      operationId: login
+      x-role: 공개
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200':
+          description: 로그인 성공
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoginResponse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  # ── 조직 구성원 ─────────────────────────────────────────
+  /users:
+    get:
+      tags: [프로젝트]
+      summary: 조직 구성원 목록 조회
+      description: |
+        REQ-FUNC-003 · SCR-PRJ-001 모달 ④
+        프로젝트 생성 시 역할을 지정할 대상 목록. UI 리드만 조회할 수 있다.
+        테이블: users
+      operationId: listUsers
+      x-role: UI 리드
+      responses:
+        '200':
+          description: 조회 성공
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/UserSummary' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  # ── 프로젝트 ────────────────────────────────────────────
+  /projects:
+    get:
+      tags: [프로젝트]
+      summary: 내 프로젝트 목록 조회
+      description: |
+        REQ-FUNC-002 · SCR-PRJ-001 ④⑤⑥⑦⑧
+        구성원으로 속한 프로젝트만 반환한다. 결과가 없으면 빈 배열을 반환한다(404 아님).
+        테이블: projects, project_members
+      operationId: listProjects
+      x-role: 인증
+      responses:
+        '200':
+          description: 조회 성공
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ProjectListItem' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+    post:
+      tags: [프로젝트]
+      summary: 프로젝트 생성 및 구성원 역할 지정
+      description: |
+        REQ-FUNC-003 · SCR-PRJ-001 모달 ⑤
+        UI 리드만 생성할 수 있다. 구성원은 한 명 이상 배정해야 한다.
+        projects와 project_members를 한 트랜잭션으로 생성한다.
+        테이블: projects, project_members
+      operationId: createProject
+      x-role: UI 리드
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProjectCreateRequest' }
+      responses:
+        '201':
+          description: 생성 성공
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProjectDetail' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  # ── 브랜드 컬러 ─────────────────────────────────────────
+  /projects/{projectId}/brand-rules:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [브랜드 컬러]
+      summary: 등록된 브랜드 컬러 목록 조회
+      description: |
+        REQ-FUNC-004 · SCR-BRAND-001 ⑥
+        테이블: brand_rules
+      operationId: listBrandRules
+      x-role: 인증
+      responses:
+        '200':
+          description: 조회 성공
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/BrandRule' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+    post:
+      tags: [브랜드 컬러]
+      summary: 브랜드 컬러 등록
+      description: |
+        REQ-FUNC-004 · SCR-BRAND-001 ⑤
+        화면에서 요소별로 여러 건을 한 번에 등록하므로 배열로 받는다.
+        대비값과 판정은 클라이언트 계산 결과를 그대로 저장한다(REQ-NFN-001).
+        테이블: brand_rules
+      operationId: createBrandRules
+      x-role: 디자이너
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BrandRuleCreateRequest' }
+      responses:
+        '201':
+          description: 등록 성공
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/BrandRule' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /projects/{projectId}/rules/check:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    post:
+      tags: [브랜드 컬러]
+      summary: 명도 대비 검사 실행
+      description: |
+        REQ-FUNC-005 · SCR-BRAND-001 ⑤
+        등록된 브랜드 컬러 중 기준 미달(passed=false) 건만 충돌 규칙으로 생성한다.
+        이미 규칙이 있는 브랜드 컬러는 건너뛴다(brand_rule_id UNIQUE).
+        미달이 없으면 createdRules가 빈 배열이고 화면은 「충돌 없음」을 표시한다.
+        생성된 규칙마다 관련 검사항목(rule_criteria)을 함께 연결한다.
+        테이블: brand_rules, rules, rule_criteria, criteria
+      operationId: runContrastCheck
+      x-role: 디자이너
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ContrastCheckRequest' }
+      responses:
+        '200':
+          description: 검사 완료
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ContrastCheckResult' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ── 충돌 규칙 ───────────────────────────────────────────
+  /projects/{projectId}/rules:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [충돌 규칙]
+      summary: 프로젝트의 충돌 규칙 목록 조회
+      description: |
+        REQ-FUNC-006 · SCR-RULE-001 ①
+        status를 생략하면 미해결 규칙(DETECTED, REVIEWING)만 반환한다.
+        lastRejectedAt이 있는 건은 화면에서 「반려 후 재작성 필요」로 표시한다. 이력 조회는 필요하지 않다.
+        테이블: rules, brand_rules, rule_criteria
+      operationId: listProjectRules
+      x-role: 디자이너
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: 상태 필터. 여러 개를 콤마로 넘길 수 있다.
+          schema:
+            type: array
+            items: { $ref: '#/components/schemas/RuleStatus' }
+          style: form
+          explode: false
+          example: ["DETECTED", "REVIEWING"]
+      responses:
+        '200':
+          description: 조회 성공
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/RuleSummary' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /rules:
+    get:
+      tags: [승인]
+      summary: 승인 대기 규칙 전역 조회
+      description: |
+        REQ-FUNC-008 · SCR-APPR-001 ①②
+        본인이 UI 리드로 배정된 모든 프로젝트의 규칙을 프로젝트 구분 없이 반환한다.
+        projectId는 선택 필터다. 디자이너·개발자가 호출하면 403.
+        테이블: rules, users, projects
+      operationId: listRules
+      x-role: UI 리드
+      parameters:
+        - name: status
+          in: query
+          required: true
+          description: 조회할 상태. 승인 대기함은 PENDING만 사용한다.
+          schema: { $ref: '#/components/schemas/RuleStatus' }
+          example: PENDING
+        - name: projectId
+          in: query
+          required: false
+          description: 프로젝트 단위 필터 (선택)
+          schema: { type: integer, format: int64 }
+      responses:
+        '200':
+          description: 조회 성공
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/RuleSummary' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /rules/{ruleId}:
+    parameters:
+      - $ref: '#/components/parameters/RuleId'
+    get:
+      tags: [충돌 규칙]
+      summary: 규칙 상세 조회
+      description: |
+        REQ-FUNC-006 · SCR-RULE-001 ② / SCR-APPR-001 ③
+        테이블: rules, brand_rules, rule_criteria, status_history
+      operationId: getRule
+      x-role: 인증
+      responses:
+        '200':
+          description: 조회 성공
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RuleDetail' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+    put:
+      tags: [충돌 규칙]
+      summary: 대안 저장 및 승인 요청
+      description: |
+        REQ-FUNC-007 · SCR-RULE-001 ④⑤⑥⑦
+        action=SAVE_DRAFT 이면 상태를 REVIEWING으로 두고 임시 저장한다.
+        action=REQUEST_APPROVAL 이면 대체 색상과 작성 근거가 필수이며,
+        altRatio가 해당 브랜드 컬러의 requiredRatio 이상이어야 한다. 통과하면 PENDING으로 전이하고,
+        재제출이므로 last_rejected_at 을 null 로 초기화한다.
+        테이블: rules, status_history
+      operationId: updateRule
+      x-role: 디자이너
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RuleUpdateRequest' }
+      responses:
+        '200':
+          description: 저장 성공
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RuleDetail' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /rules/{ruleId}/approval:
+    parameters:
+      - $ref: '#/components/parameters/RuleId'
+    put:
+      tags: [승인]
+      summary: 규칙 승인 및 반려
+      description: |
+        REQ-FUNC-009 · SCR-APPR-001 ⑤
+        APPROVE 시 CONFIRMED로 전이하고 checklist_items를 1건 생성한다.
+        REJECT 시 reason이 필수이며 REVIEWING으로 회귀한다. 상태는 REJECTED로 두지 않는다.
+        반려 사실과 사유는 status_history에 남기고, last_rejected_at을 갱신한다.
+        요청의 version이 현재 값과 다르면 409를 반환한다(낙관적 잠금).
+        테이블: rules, checklist_items, status_history
+      operationId: decideRule
+      x-role: UI 리드
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApprovalRequest' }
+      responses:
+        '200':
+          description: 처리 성공
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RuleDetail' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /rules/{ruleId}/history:
+    parameters:
+      - $ref: '#/components/parameters/RuleId'
+    get:
+      tags: [충돌 규칙]
+      summary: 규칙 상태 변경 이력 조회
+      description: |
+        REQ-NFN-005 · SCR-RULE-001 ⑧ / SCR-APPR-001 ⑥
+        toStatus에는 rules.status 값 외에 REJECTED가 사건으로 기록된다.
+        반려는 지속 상태가 아니라 이력에 남는 사건이고, 상태는 REVIEWING으로 회귀하기 때문이다.
+        목록에서의 반려 표시는 lastRejectedAt으로 판정하고, 사유는 이 이력에서 읽는다.
+        테이블: status_history
+      operationId: getRuleHistory
+      x-role: 인증
+      responses:
+        '200':
+          description: 조회 성공
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/HistoryEntry' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ── 구현 체크리스트 ─────────────────────────────────────
+  /projects/{projectId}/checklist-items:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [구현 체크리스트]
+      summary: 확정 규칙 체크리스트 조회
+      description: |
+        REQ-FUNC-010, REQ-NFN-003 · SCR-DEV-001 ①②③
+        확정(CONFIRMED) 규칙에서 생성된 항목만 반환한다.
+        검토중·승인대기 규칙은 화면뿐 아니라 응답 본문에도 포함하지 않는다.
+        테이블: checklist_items, rules, brand_rules
+      operationId: listChecklistItems
+      x-role: 개발자
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: 상태 필터. 생략하면 전체.
+          schema: { $ref: '#/components/schemas/ChecklistStatus' }
+      responses:
+        '200':
+          description: 조회 성공
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ChecklistItem' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /checklist-items/{itemId}:
+    parameters:
+      - $ref: '#/components/parameters/ItemId'
+    put:
+      tags: [구현 체크리스트]
+      summary: 구현 상태 변경
+      description: |
+        REQ-FUNC-011 · SCR-DEV-001 ④
+        WAITING → IN_PROGRESS → DONE 으로 진행하며, 모든 상태에서 이전 상태로 되돌릴 수 있다.
+        허용되지 않은 전이는 400. 모든 변경은 status_history에 기록한다.
+        규칙의 색상 값이나 규칙 상태는 이 API로 변경할 수 없다.
+        테이블: checklist_items, status_history
+      operationId: updateChecklistItem
+      x-role: 개발자
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChecklistUpdateRequest' }
+      responses:
+        '200':
+          description: 변경 성공
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ChecklistItem' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /checklist-items/{itemId}/history:
+    parameters:
+      - $ref: '#/components/parameters/ItemId'
+    get:
+      tags: [구현 체크리스트]
+      summary: 체크리스트 상태 변경 이력 조회
+      description: |
+        REQ-NFN-005 · SCR-DEV-001 ⑤
+        테이블: status_history
+      operationId: getChecklistHistory
+      x-role: 인증
+      responses:
+        '200':
+          description: 조회 성공
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/HistoryEntry' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+# ══════════════════════════════════════════════════════════
+components:
+
+  # ── 공통 경로 파라미터 ──────────────────────────────────
+  parameters:
+    ProjectId:
+      name: projectId
+      in: path
+      required: true
+      description: 프로젝트 ID (projects.id)
+      schema: { type: integer, format: int64 }
+    RuleId:
+      name: ruleId
+      in: path
+      required: true
+      description: 충돌 규칙 ID (rules.id)
+      schema: { type: integer, format: int64 }
+    ItemId:
+      name: itemId
+      in: path
+      required: true
+      description: 체크리스트 항목 ID (checklist_items.id)
+      schema: { type: integer, format: int64 }
+
+  # ── 공통 오류 응답 ──────────────────────────────────────
+  responses:
+    BadRequest:
+      description: 필수값 누락, 형식 오류, 허용되지 않은 상태 전이
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+          example:
+            code: INVALID_INPUT
+            message: 필수 입력값을 확인하세요.
+            fields:
+              - field: rationale
+                message: 작성 근거를 입력하세요.
+    Unauthorized:
+      description: 인증 실패 또는 세션 만료
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+          example:
+            code: UNAUTHORIZED
+            message: 이메일 또는 비밀번호를 확인하세요.
+    Forbidden:
+      description: 역할 권한 없음
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+          example:
+            code: FORBIDDEN
+            message: 이 작업을 수행할 권한이 없습니다.
+    NotFound:
+      description: 대상 없음
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+          example:
+            code: NOT_FOUND
+            message: 대상을 찾을 수 없습니다.
+    Conflict:
+      description: 다른 사용자가 먼저 상태를 변경함 (낙관적 잠금 실패)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+          example:
+            code: VERSION_CONFLICT
+            message: 다른 사용자가 이미 처리했습니다. 목록을 다시 불러오세요.
+    ServerError:
+      description: 서버 오류
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+          example:
+            code: INTERNAL_ERROR
+            message: 잠시 후 다시 시도하세요.
+
+  # ── 스키마 ──────────────────────────────────────────────
+  schemas:
+
+    # 열거형 — DB Enum과 1:1 대응
+    ProjectRole:
+      type: string
+      description: project_members.role
+      enum: [UI_LEAD, DESIGNER, DEVELOPER]
+    TargetLevel:
+      type: string
+      description: projects.target_level
+      enum: [AA, AAA]
+    ProjectStatus:
+      type: string
+      description: projects.status
+      enum: [IN_PROGRESS, COMPLETED]
+    ColorUsage:
+      type: string
+      description: brand_rules.usage_type
+      enum: [BODY, CTA, SUB]
+    RuleStatus:
+      type: string
+      description: |
+        rules.status
+        반려는 상태가 아니라 사건이므로 포함하지 않는다.
+        반려된 규칙은 REVIEWING 으로 회귀하고, 반려 사실은 lastRejectedAt 로 판정한다.
+      enum: [DETECTED, REVIEWING, PENDING, CONFIRMED]
+    ChecklistStatus:
+      type: string
+      description: checklist_items.status
+      enum: [WAITING, IN_PROGRESS, DONE]
+    ActorType:
+      type: string
+      description: status_history.actor_type
+      enum: [USER, SYSTEM]
+
+    # 오류
+    FieldError:
+      type: object
+      required: [field, message]
+      properties:
+        field:   { type: string, example: clientName }
+        message: { type: string, example: 고객사명을 입력하세요. }
+    ErrorResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          description: 오류 코드
+          enum: [INVALID_INPUT, UNAUTHORIZED, FORBIDDEN, NOT_FOUND, VERSION_CONFLICT, INTERNAL_ERROR]
+        message: { type: string, description: 화면에 표시할 메시지 }
+        fields:
+          type: array
+          description: 필드 단위 오류 (400에서만 사용)
+          items: { $ref: '#/components/schemas/FieldError' }
+
+    # 사용자
+    UserSummary:
+      type: object
+      description: users 테이블 요약
+      required: [id, name, email]
+      properties:
+        id:    { type: integer, format: int64, description: users.id }
+        name:  { type: string, description: users.name, example: 홍지수 }
+        email: { type: string, format: email, description: users.email }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:    { type: string, format: email, example: hong@skax.co.kr }
+        password: { type: string, format: password, minLength: 8 }
+    LoginResponse:
+      type: object
+      required: [user, accessToken]
+      properties:
+        user:        { $ref: '#/components/schemas/UserSummary' }
+        accessToken: { type: string, description: 이후 요청에 사용하는 토큰 }
+
+    # 프로젝트
+    ProjectMember:
+      type: object
+      description: project_members 조인 결과
+      required: [userId, name, role]
+      properties:
+        userId: { type: integer, format: int64, description: project_members.user_id }
+        name:   { type: string, description: users.name }
+        role:   { $ref: '#/components/schemas/ProjectRole' }
+    ProjectStats:
+      type: object
+      description: 계산 필드. 저장 테이블이 아니다.
+      required: [totalRules, confirmedRules, failedColors, myPendingCount]
+      properties:
+        totalRules:     { type: integer, description: 전체 규칙 수 }
+        confirmedRules: { type: integer, description: 확정 규칙 수 }
+        failedColors:   { type: integer, description: 대비 미달 색상 수 (brand_rules.passed=false) }
+        myPendingCount: { type: integer, description: 내 역할 기준 처리 대기 건수 }
+    ProjectListItem:
+      type: object
+      required: [id, name, clientName, targetLevel, status, myRole, members, stats]
+      properties:
+        id:          { type: integer, format: int64, description: projects.id }
+        name:        { type: string, description: projects.name }
+        clientName:  { type: string, description: projects.client_name }
+        targetLevel: { $ref: '#/components/schemas/TargetLevel' }
+        status:      { $ref: '#/components/schemas/ProjectStatus' }
+        myRole:      { $ref: '#/components/schemas/ProjectRole' }
+        members:
+          type: array
+          items: { $ref: '#/components/schemas/ProjectMember' }
+        stats:       { $ref: '#/components/schemas/ProjectStats' }
+    ProjectDetail:
+      allOf:
+        - $ref: '#/components/schemas/ProjectListItem'
+        - type: object
+          properties:
+            createdBy: { $ref: '#/components/schemas/UserSummary' }
+            createdAt: { type: string, format: date-time, description: projects.created_at }
+    ProjectMemberInput:
+      type: object
+      required: [userId, role]
+      properties:
+        userId: { type: integer, format: int64 }
+        role:   { $ref: '#/components/schemas/ProjectRole' }
+    ProjectCreateRequest:
+      type: object
+      required: [name, clientName, targetLevel, members]
+      properties:
+        name:        { type: string, maxLength: 60, example: 공공데이터 포털 고도화 }
+        clientName:  { type: string, maxLength: 60, example: 공공기관 A }
+        targetLevel: { $ref: '#/components/schemas/TargetLevel' }
+        members:
+          type: array
+          minItems: 1
+          description: 한 명 이상 배정해야 한다.
+          items: { $ref: '#/components/schemas/ProjectMemberInput' }
+
+    # 브랜드 컬러
+    BrandRuleInput:
+      type: object
+      description: 대비값과 판정은 클라이언트 계산 결과다 (REQ-NFN-001).
+      required: [usageType, fgColor, bgColor, fontSizePx, fontWeight, contrastRatio, requiredRatio]
+      properties:
+        usageType:     { $ref: '#/components/schemas/ColorUsage' }
+        fgColor:
+          type: string
+          pattern: '^#[0-9A-Fa-f]{6}$'
+          description: brand_rules.fg_color
+          example: '#A0A0A0'
+        bgColor:
+          type: string
+          pattern: '^#[0-9A-Fa-f]{6}$'
+          description: brand_rules.bg_color
+          example: '#F5F5F5'
+        fontSizePx:    { type: integer, minimum: 8, maximum: 72, description: brand_rules.font_size_px }
+        fontWeight:    { type: integer, enum: [400, 500, 700], description: brand_rules.font_weight }
+        contrastRatio: { type: number, format: float, description: brand_rules.contrast_ratio, example: 2.40 }
+        requiredRatio: { type: number, format: float, description: brand_rules.required_ratio, example: 4.5 }
+    BrandRuleCreateRequest:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/BrandRuleInput' }
+    BrandRule:
+      allOf:
+        - $ref: '#/components/schemas/BrandRuleInput'
+        - type: object
+          required: [id, projectId, isLargeText, passed]
+          properties:
+            id:          { type: integer, format: int64, description: brand_rules.id }
+            projectId:   { type: integer, format: int64, description: brand_rules.project_id }
+            isLargeText: { type: boolean, description: brand_rules.is_large_text — 24px 이상 또는 18.7px 이상이면서 700 }
+            passed:      { type: boolean, description: brand_rules.passed }
+            createdBy:   { $ref: '#/components/schemas/UserSummary' }
+            createdAt:   { type: string, format: date-time }
+
+    ContrastCheckRequest:
+      type: object
+      description: |
+        대상을 지정하지 않으면 이 프로젝트의 브랜드 컬러 중 passed=false 이면서
+        아직 충돌 규칙이 생성되지 않은 건 전체를 대상으로 한다.
+        판정(passed)은 등록 시점에 이미 저장되므로 「미검사」 상태는 존재하지 않는다.
+      properties:
+        brandRuleIds:
+          type: array
+          items: { type: integer, format: int64 }
+    ContrastCheckResult:
+      type: object
+      required: [checkedCount, failedCount, createdRules]
+      properties:
+        checkedCount: { type: integer, description: 검사한 브랜드 컬러 수 }
+        failedCount:  { type: integer, description: 기준 미달 건수 }
+        createdRules:
+          type: array
+          description: 미달 건에서 생성된 충돌 규칙. 비어 있으면 「충돌 없음」.
+          items: { $ref: '#/components/schemas/RuleSummary' }
+
+    # 검사항목
+    Criterion:
+      type: object
+      description: criteria 테이블
+      required: [code, title]
+      properties:
+        code:  { type: string, description: criteria.code, example: '5.4.3' }
+        title: { type: string, description: criteria.title, example: 텍스트 콘텐츠의 명도 대비 }
+
+    # 충돌 규칙
+    RuleSummary:
+      type: object
+      required: [id, projectId, status, brandRule, criteria]
+      properties:
+        id:          { type: integer, format: int64, description: rules.id }
+        projectId:   { type: integer, format: int64, description: rules.project_id }
+        projectName: { type: string, description: 전역 조회 시 프로젝트 구분용 (projects.name) }
+        status:      { $ref: '#/components/schemas/RuleStatus' }
+        brandRule:   { $ref: '#/components/schemas/BrandRule' }
+        altColor:    { type: string, nullable: true, description: rules.alt_color }
+        altRatio:    { type: number, format: float, nullable: true, description: rules.alt_ratio }
+        criteria:
+          type: array
+          description: rule_criteria 조인 결과
+          items: { $ref: '#/components/schemas/Criterion' }
+        lastRejectedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: |
+            rules.last_rejected_at — 최근 반려 시각. 값이 있으면 「반려 후 재작성 필요」로 표시한다.
+            재제출(REQUEST_APPROVAL)하면 null 로 초기화된다. 이력을 조회하지 않아도 목록에서 판정할 수 있다.
+        version:     { type: integer, description: rules.version }
+    RuleDetail:
+      allOf:
+        - $ref: '#/components/schemas/RuleSummary'
+        - type: object
+          properties:
+            auxSignal:      { type: string, nullable: true, description: rules.aux_signal }
+            rationale:      { type: string, nullable: true, description: rules.rationale }
+            requestedBy:    { $ref: '#/components/schemas/UserSummary' }
+            requestedAt:    { type: string, format: date-time, nullable: true }
+            decidedBy:      { $ref: '#/components/schemas/UserSummary' }
+            decidedAt:      { type: string, format: date-time, nullable: true }
+            rejectionReason:
+              type: string
+              nullable: true
+              description: 최근 반려 사유. status_history에서 조회한다.
+    RuleUpdateRequest:
+      type: object
+      required: [action]
+      properties:
+        action:
+          type: string
+          description: |
+            SAVE_DRAFT — 임시 저장, REVIEWING으로 전이
+            REQUEST_APPROVAL — 승인 요청, altColor와 rationale 필수, PENDING으로 전이
+          enum: [SAVE_DRAFT, REQUEST_APPROVAL]
+        altColor:
+          type: string
+          pattern: '^#[0-9A-Fa-f]{6}$'
+          description: 대체 색상. REQUEST_APPROVAL 시 필수.
+        altRatio:
+          type: number
+          format: float
+          description: 대체 색상의 대비값. requiredRatio 이상이어야 한다.
+        auxSignal:
+          type: string
+          description: 보조 신호 방안 (선택)
+        rationale:
+          type: string
+          description: 작성 근거. REQUEST_APPROVAL 시 필수.
+        version:
+          type: integer
+          description: 낙관적 잠금용. 현재 값과 다르면 409.
+
+    # 승인
+    ApprovalRequest:
+      type: object
+      required: [decision, version]
+      properties:
+        decision:
+          type: string
+          description: APPROVE — 확정 및 체크리스트 생성 / REJECT — 사유 필수, 검토중 회귀
+          enum: [APPROVE, REJECT]
+        reason:
+          type: string
+          description: 반려 사유. REJECT 시 필수.
+        version:
+          type: integer
+          description: 조회 시점의 rules.version. 다르면 409.
+
+    # 체크리스트
+    ChecklistItem:
+      type: object
+      required: [id, ruleId, projectId, status, altColor, altRatio, requiredRatio, usageType, criteria]
+      properties:
+        id:            { type: integer, format: int64, description: checklist_items.id }
+        ruleId:        { type: integer, format: int64, description: checklist_items.rule_id }
+        projectId:     { type: integer, format: int64, description: checklist_items.project_id }
+        status:        { $ref: '#/components/schemas/ChecklistStatus' }
+        altColor:      { type: string, description: 적용할 색상 (rules.alt_color) }
+        altRatio:      { type: number, format: float, description: rules.alt_ratio }
+        requiredRatio: { type: number, format: float, description: brand_rules.required_ratio }
+        usageType:     { $ref: '#/components/schemas/ColorUsage' }
+        criteria:
+          type: array
+          items: { $ref: '#/components/schemas/Criterion' }
+        updatedBy:     { $ref: '#/components/schemas/UserSummary' }
+        updatedAt:     { type: string, format: date-time }
+    ChecklistUpdateRequest:
+      type: object
+      required: [status]
+      properties:
+        status: { $ref: '#/components/schemas/ChecklistStatus' }
+
+    # 이력
+    HistoryEntry:
+      type: object
+      description: status_history 테이블. 삭제할 수 없다 (REQ-NFN-005).
+      required: [id, toStatus, actorType, changedAt]
+      properties:
+        id:         { type: integer, format: int64, description: status_history.id }
+        fromStatus: { type: string, nullable: true, description: status_history.from_status }
+        toStatus:   { type: string, description: status_history.to_status }
+        actorType:  { $ref: '#/components/schemas/ActorType' }
+        actor:      { $ref: '#/components/schemas/UserSummary' }
+        reason:     { type: string, nullable: true, description: status_history.reason }
+        changedAt:  { type: string, format: date-time, description: status_history.changed_at }
