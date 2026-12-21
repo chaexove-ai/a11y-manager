@@ -4,7 +4,7 @@
 
 When a brand color fails the WCAG contrast check, a designer proposes an alternative, a UI lead approves it, and the developer only ever sees the confirmed rule.
 
-🔗 **[프로토타입 열기](https://chaexove-ai.github.io/a11y-manager/)** · [요구사항정의서](docs/requirements.pdf) · [화면설계서](docs/screen-design.pdf) · [API](docs/api.yml) · [DB](docs/db.pdf)
+🔗 **[프로토타입 열기](https://chaehwan-lim-portfolio.vercel.app/a11y/)** · [요구사항정의서](docs/requirements.pdf) · [화면설계서](docs/screen-design.pdf) · [API](docs/api.yml) · [DB](docs/db.pdf)
 
 ![충돌 규칙 화면 — 기준 미달 색상에 대체 색상과 근거를 적어 승인 요청](images/conflict-rule.png)
 
@@ -62,7 +62,7 @@ When a brand color fails the WCAG contrast check, a designer proposes an alterna
 
 ## 프로토타입 실행
 
-설치나 서버 없이 [`index.html`](index.html) 하나로 동작합니다. 데이터는 브라우저 메모리에만 있어서 새로고침하면 초기화됩니다.
+[포트폴리오에 배포된 데모](https://chaehwan-lim-portfolio.vercel.app/a11y/)에서 바로 볼 수 있고, 이 저장소의 [`index.html`](index.html)도 설치나 서버 없이 하나로 동작합니다. 데이터는 브라우저 메모리에만 있어서 새로고침하면 초기화됩니다.
 
 1. 비밀번호에 아무 값이나 넣고 **프로젝트 디자이너**로 로그인
 2. 「공공데이터 포털 고도화」 → **충돌 규칙**에서 미달 건을 고르고, 대체 색상과 근거를 적어 **승인 요청**

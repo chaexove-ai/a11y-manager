@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
 <title>A11Y Manager — 프로토타입</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
@@ -504,7 +505,7 @@ function render(){
 
 function demoBar(){
   return `<div class="demo-bar">
-    <span class="dot"></span><span>프로토타입 데모 — 역할 전환</span>
+    <span class="dot"></span><span>프로토타입 데모 · 교육 과정 과제로 만든 가상 서비스 — 역할 전환</span>
     <select id="roleSel" aria-label="역할 전환 — 번호 순서대로 시연하세요">${Object.keys(ROLE_LABEL).map((r,i)=>`<option value="${r}" ${S.role===r?'selected':''}>${i+1}. ${ROLE_LABEL[r]}</option>`).join('')}</select>
     <span class="sp"></span>
     <button id="logoutBtn">${ico('out','sm')}로그아웃</button>
@@ -559,14 +560,14 @@ function viewAuth(){
       </div>
     </div>
     <form class="login" id="loginForm">
-      <div><h1 style="font-size:21px">로그인</h1><div class="sub">조직 계정으로 접속합니다</div></div>
+      <div><h1 style="font-size:21px">로그인</h1><div class="sub">SK AX SKALA 교육 과정 과제로 만든 가상 서비스입니다</div></div>
       <div class="col"><label for="email">${sp(1)}이메일</label><div class="in"><input id="email" type="email" placeholder="name@company.com" value="hong@example.com"></div></div>
       <div class="col"><label for="pw">${sp(2)}비밀번호</label><div class="in" id="pwBox">${ico('lock','sm')}<input id="pw" type="password" placeholder="비밀번호" value="demo1234"></div>
         <span class="errmsg hide" id="authErr">${sp(4)}${ico('alert','sm')}이메일 또는 비밀번호를 확인하세요 (401)</span></div>
       <div class="col spec-hide"><label for="roleInit">역할 (데모)</label>
         <select class="in" id="roleInit">${Object.keys(ROLE_LABEL).map((r,i)=>`<option value="${r}" ${r==='DESIGNER'?'selected':''}>${i+1}. ${ROLE_LABEL[r]}</option>`).join('')}</select></div>
       <button class="btn pri" type="submit" style="width:100%">${sp(3)}로그인${ico('arrow','sm')}</button>
-      <div class="cap" style="text-align:center">계정 문의는 조직 관리자에게</div>
+      <div class="cap" style="text-align:center">계정 없이 <b>로그인</b> 버튼을 바로 누르면 됩니다 — 값은 미리 채워져 있어요</div>
     </form>
   </div></div>`;
 }
@@ -620,7 +621,7 @@ function modalNewProject(){
         ${t&&e.name?`<span class="errmsg">${ico('alert','sm')}프로젝트명을 입력하세요 (400)</span>`:''}</div>
 
       <div class="col"><label for="npClient">${sp(2)}고객사명</label>
-        <div class="in ${t&&e.client?'err':''}"><input id="npClient" value="${esc(newPrj.client)}" placeholder="예) 공공기관 A" maxlength="60"></div>
+        <div class="in ${t&&e.client?'err':''}"><input id="npClient" value="${esc(newPrj.client)}" placeholder="예) ○○공공기관" maxlength="60"></div>
         ${t&&e.client?`<span class="errmsg">${ico('alert','sm')}고객사명을 입력하세요 (400)</span>`:''}</div>
 
       <div class="col"><label id="npLevelLabel">${sp(3)}목표 준수 등급</label>
@@ -1180,5 +1181,7 @@ function bindMain(){
 
 render();
 </script>
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
 </body>
 </html>
