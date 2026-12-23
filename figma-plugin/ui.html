@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<style>
+  :root{
+    --bg:#FFFFFF; --sf2:#F8FAFD; --bd:#E4E8F0; --bd2:#7E8CA0;
+    --tx:#101828; --tx2:#475467; --tx3:#667085;
+    --b50:#EEF4FF; --b600:#0B57D0; --b700:#0B3B8F;
+    --suc:#067647; --suc-t:#ECFDF3; --dng:#B42318; --dng-t:#FEF3F2; --wrn:#B54708; --wrn-t:#FFF8EB;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:13px/1.5 Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;color:var(--tx);background:var(--bg)}
+  header{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--bd);background:var(--sf2)}
+  header svg{width:18px;height:18px}
+  header b{font-size:13px}
+  main{padding:14px 16px 16px}
+  .cap{font-size:12px;color:var(--tx3);margin:0 0 4px}
+  .name{font-weight:700;font-size:14px;margin:0 0 10px;word-break:keep-all}
+  .preview{border-radius:10px;padding:18px 16px;margin-bottom:10px;border:1px solid var(--bd)}
+  .pair{font:12px/1.4 ui-monospace,Menlo,monospace;color:var(--tx2);margin-bottom:6px}
+  .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .ratio{font-size:30px;font-weight:700;letter-spacing:-.5px}
+  .bd{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;border:1px solid transparent}
+  .bd.ok{background:var(--suc-t);color:var(--suc)} .bd.no{background:var(--dng-t);color:var(--dng)} .bd.wrn{background:var(--wrn-t);color:var(--wrn)}
+  .req{font-size:12px;color:var(--tx2);margin:4px 0 12px}
+  label{display:block;font-size:12px;font-weight:600;color:var(--tx2);margin:12px 0 4px}
+  input[type=text],select,textarea{width:100%;font:inherit;color:var(--tx);border:1px solid var(--bd2);border-radius:8px;padding:8px 10px;background:#fff}
+  textarea{min-height:58px;resize:vertical}
+  input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--b600);outline-offset:1px}
+  .alt{display:flex;gap:6px;align-items:center}
+  .alt input[type=color]{width:38px;height:36px;border:1px solid var(--bd2);border-radius:8px;padding:2px;background:#fff}
+  .two{display:grid;grid-template-columns:1fr;gap:0}
+  button{font:inherit;font-weight:700;border-radius:8px;padding:10px 12px;border:1px solid transparent;cursor:pointer;width:100%}
+  .pri{background:var(--b600);color:#fff;margin-top:14px}
+  .pri:disabled{background:#E5E8EF;color:#667085;cursor:not-allowed}
+  .sec{background:#fff;color:var(--tx);border-color:var(--bd2);margin-top:8px}
+  .hint{font-size:12px;color:var(--tx2);margin-top:6px;min-height:18px}
+  .note{background:var(--b50);color:var(--b700);border-radius:8px;padding:10px 12px;font-size:12px;margin-top:10px}
+  .warn{background:var(--wrn-t);color:var(--wrn);border-radius:8px;padding:10px 12px;font-size:12px;margin-bottom:10px}
+  .empty{color:var(--tx2);padding:28px 4px;text-align:center}
+  details{margin-top:14px;font-size:12px;color:var(--tx2)} summary{cursor:pointer}
+  .hide{display:none}
+</style>
+</head>
+<body>
+<header>
+  <svg viewBox="0 0 400 400" aria-hidden="true"><path d="M200 248.9A128 128 0 0 1 200 27.2A128 128 0 0 1 200 248.9Z" fill="#1E88E5"/><path d="M157.7 175.6A128 128 0 0 1 349.7 286.4A128 128 0 0 1 157.7 175.6Z" fill="#0B57D0"/><path d="M242.3 175.6A128 128 0 0 1 50.3 286.4A128 128 0 0 1 242.3 175.6Z" fill="#0B3B8F"/><g stroke="#fff" stroke-width="21" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M132 140L200 158L268 140"/><path d="M200 158V214"/><path d="M154 272L200 214L246 272"/></g><circle cx="200" cy="118" r="25" fill="#fff"/></svg>
+  <b>A11Y Manager</b>
+</header>
+<main>
+  <div id="empty" class="empty" role="status">텍스트 레이어 하나를 선택하세요.</div>
+
+  <section id="panel" class="hide" aria-live="polite">
+    <p class="cap">선택한 레이어</p>
+    <p class="name" id="name"></p>
+    <div id="warn" class="warn hide"></div>
+
+    <div class="preview" id="preview"><span id="sample" style="font-weight:600">예약이 확정되었습니다</span></div>
+    <div class="pair" id="pair"></div>
+    <div class="row"><span class="ratio" id="ratio"></span><span class="bd" id="badge"></span></div>
+    <p class="req" id="req"></p>
+
+    <div class="two">
+      <div><label for="project">보낼 프로젝트</label>
+        <select id="project">
+          <option value="1" data-level="AA">공공데이터 포털 고도화 · AA</option>
+          <option value="2" data-level="AAA">금융 서비스 접근성 보완 · AAA</option>
+        </select></div>
+      <div><label for="usage">용도</label>
+        <select id="usage">
+          <option value="BODY">본문</option>
+          <option value="CTA">CTA 버튼</option>
+          <option value="SUB" selected>보조 텍스트</option>
+        </select></div>
+    </div>
+
+    <div id="altBox">
+      <label for="altHex">대체 색상</label>
+      <div class="alt">
+        <input type="color" id="altPick" aria-label="대체 색상 고르기">
+        <input type="text" id="altHex" maxlength="7" placeholder="#6B6B6B" spellcheck="false">
+      </div>
+      <div class="row" style="margin-top:6px"><span class="bd" id="altBadge"></span></div>
+
+      <label for="aux">보조 신호 방안</label>
+      <textarea id="aux" placeholder="색 말고 무엇으로 구분할지 — 아이콘, 밑줄 등"></textarea>
+
+      <label for="rationale">작성 근거</label>
+      <textarea id="rationale" placeholder="왜 이 색으로 정했는지"></textarea>
+
+      <button class="pri" id="send" disabled>승인 요청 보내기</button>
+      <div class="hint" id="hint" role="status"></div>
+    </div>
+
+    <div id="saved" class="note hide"></div>
+
+    <details>
+      <summary>보낼 주소</summary>
+      <label for="base">A11Y Manager 주소</label>
+      <input type="text" id="base" spellcheck="false">
+    </details>
+  </section>
+</main>
+
+<script>
+// ===== 프로토타입(index.html)과 같은 판정 공식 =====
+function luminance(hex){
+  const h = hex.replace('#','');
+  const rgb = [0,2,4].map(i => parseInt(h.substr(i,2),16)/255);
+  const [r,g,b] = rgb.map(c => c <= 0.03928 ? c/12.92 : Math.pow((c+0.055)/1.055, 2.4));
+  return 0.2126*r + 0.7152*g + 0.0722*b;
+}
+function contrast(fg,bg){
+  const l1 = luminance(fg), l2 = luminance(bg);
+  const [hi,lo] = l1 > l2 ? [l1,l2] : [l2,l1];
+  return (hi+0.05)/(lo+0.05);
+}
+const isHex = v => /^#[0-9A-Fa-f]{6}$/.test(v);
+function isLargeText(sizePx, weight){ return sizePx >= 24 || (sizePx >= 18.66 && weight >= 700); }
+function requiredRatio(sizePx, weight, level){
+  const large = isLargeText(sizePx, weight);
+  if(level === 'AAA') return large ? 4.5 : 7;
+  return large ? 3.0 : 4.5;
+}
+const fmt = n => n.toFixed(2);   // 프로토타입 화면과 같은 표기 (판정은 반올림 전 값으로 한다)
+
+const DEFAULT_BASE = 'https://chaehwan-lim-portfolio.vercel.app/a11y/';
+const $ = id => document.getElementById(id);
+let cur = null, fileName = '';
+
+function level(){ return $('project').selectedOptions[0].dataset.level; }
+
+function update(){
+  if(!cur) return;
+  const req = requiredRatio(cur.size, cur.weight, level());
+  const r = contrast(cur.fg, cur.bg);
+  const pass = r >= req;
+  $('ratio').textContent = fmt(r) + ' : 1';
+  $('badge').textContent = pass ? level() + ' 통과' : level() + ' 미달';
+  $('badge').className = 'bd ' + (pass ? 'ok' : 'no');
+  $('req').textContent = '요구 ' + req.toFixed(1) + ' : 1 · ' + (isLargeText(cur.size, cur.weight) ? '큰 텍스트 기준 ' : '') + 'KWCAG 5.4.3 · ' + cur.size + 'px / ' + cur.weight;
+  $('altBox').classList.toggle('hide', pass);
+
+  const alt = $('altHex').value.trim().toUpperCase();
+  let altPass = false;
+  if(isHex(alt)){
+    const ar = contrast(alt, cur.bg); altPass = ar >= req;
+    $('altBadge').textContent = fmt(ar) + ' : 1 · ' + (altPass ? '기준 충족' : '기준 미달');
+    $('altBadge').className = 'bd ' + (altPass ? 'ok' : 'no');
+    $('altPick').value = alt;
+  } else { $('altBadge').textContent = ''; $('altBadge').className = 'bd'; }
+
+  const hasReason = $('rationale').value.trim().length > 0;
+  const ok = !pass && altPass && hasReason;
+  $('send').disabled = !ok;
+  $('hint').textContent = pass ? '' : (!isHex(alt) ? '대체 색상을 정하세요' : (!altPass ? '기준을 넘는 색상이어야 승인을 요청할 수 있습니다' : (!hasReason ? '왜 이 색으로 정했는지 적어 주세요' : '')));
+}
+
+function show(d){
+  cur = null;
+  $('panel').classList.add('hide'); $('empty').classList.remove('hide');
+  if(d.kind === 'none'){ $('empty').textContent = '텍스트 레이어 하나를 선택하세요.'; return; }
+  if(d.kind === 'many'){ $('empty').textContent = '한 번에 한 레이어만 판정합니다. 하나만 선택하세요.'; return; }
+  if(d.kind === 'notText'){ $('empty').textContent = '「' + d.name + '」은 텍스트 레이어가 아닙니다.'; return; }
+  cur = d;
+  $('empty').classList.add('hide'); $('panel').classList.remove('hide');
+  $('name').textContent = d.name;
+  $('preview').style.background = d.bg;
+  $('sample').style.color = d.fg;
+  $('pair').textContent = d.fg + '  on  ' + d.bg;
+  const w = [];
+  if(d.unsupported) w.push('그라디언트·이미지 배경이 있어 단색 기준으로만 계산했습니다. 결과를 눈으로 한 번 더 확인하세요.');
+  if(d.mixed) w.push('글자 안에 여러 색·크기가 섞여 있어 첫 글자 기준으로 판정했습니다.');
+  $('warn').textContent = w.join(' '); $('warn').classList.toggle('hide', !w.length);
+  if(d.saved){
+    $('saved').textContent = '이 레이어는 ' + d.saved.project + '에 대체 색상 ' + d.saved.alt + '으로 승인 요청을 보냈습니다. 확정은 A11Y Manager에서 UI 리드가 합니다.';
+    $('saved').classList.remove('hide');
+  } else $('saved').classList.add('hide');
+  update();
+}
+
+function encode(obj){
+  const json = JSON.stringify(obj);
+  return btoa(unescape(encodeURIComponent(json)));
+}
+
+$('send').addEventListener('click', () => {
+  if(!cur || $('send').disabled) return;
+  const opt = $('project').selectedOptions[0];
+  const payload = {
+    v: 1, projectId: +opt.value, layer: cur.name, file: fileName,
+    fg: cur.fg, bg: cur.bg, size: cur.size, weight: cur.weight, usage: $('usage').value,
+    alt: $('altHex').value.trim().toUpperCase(), aux: $('aux').value.trim(), rationale: $('rationale').value.trim()
+  };
+  const base = ($('base').value.trim() || DEFAULT_BASE);
+  const url = base + (base.includes('?') ? '&' : '?') + 'import=' + encodeURIComponent(encode(payload));
+  parent.postMessage({ pluginMessage: { type:'send', nodeId: cur.id, url, alt: payload.alt, projectName: opt.textContent.split(' · ')[0] } }, '*');
+});
+
+['project','usage'].forEach(id => $(id).addEventListener('change', update));
+['altHex','aux','rationale'].forEach(id => $(id).addEventListener('input', update));
+$('altPick').addEventListener('input', e => { $('altHex').value = e.target.value.toUpperCase(); update(); });
+$('base').addEventListener('change', () => parent.postMessage({ pluginMessage: { type:'saveBase', baseUrl: $('base').value.trim() } }, '*'));
+
+window.onmessage = e => {
+  const m = e.data.pluginMessage; if(!m) return;
+  if(m.type === 'config'){ $('base').value = m.baseUrl || DEFAULT_BASE; fileName = m.fileName || ''; }
+  if(m.type === 'selection') show(m.data);
+};
+parent.postMessage({ pluginMessage: { type:'ready' } }, '*');
+</script>
+</body>
+</html>
