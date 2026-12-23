@@ -15,6 +15,15 @@
   body{margin:0;word-break:keep-all;font:13px/1.5 Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;color:var(--tx);background:var(--bg);display:flex;flex-direction:column}
   .top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--sf);border-bottom:1px solid var(--bd)}
   .top svg{width:22px;height:22px;flex:none}
+  .seg{display:flex;background:var(--sf2);border:1px solid var(--bd);border-radius:99px;padding:2px}
+  .seg button{font:inherit;font-size:12px;font-weight:700;border:0;background:transparent;color:var(--tx2);padding:4px 10px;border-radius:99px;cursor:pointer}
+  .seg button[aria-checked=true]{background:var(--sf);color:var(--tx);box-shadow:0 1px 2px rgba(16,24,40,.15)}
+  body.solo .team-only{display:none!important} body.team .solo-only{display:none!important}
+  .applied{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--b50);color:var(--b700);border-radius:10px;padding:10px 12px;font-size:12px;margin-bottom:12px}
+  .applied button{font:inherit;font-size:12px;font-weight:700;color:var(--b600);background:#fff;border:1px solid var(--b100);border-radius:8px;padding:5px 9px;cursor:pointer;white-space:nowrap}
+  button.sec{width:100%;font:inherit;font-weight:700;border-radius:10px;padding:9px 12px;margin-top:8px;background:#fff;color:var(--tx);border:1px solid var(--bd2);cursor:pointer}
+  button.sec:disabled{color:#667085;border-color:var(--bd);cursor:not-allowed}
+  .toplab{font-size:12px;font-weight:600;color:var(--tx2)}
   .top select{margin-left:auto;width:auto;max-width:210px;font-size:12px;font-weight:600;padding:6px 26px 6px 10px;border-radius:99px;border:1px solid var(--bd);background:var(--sf2)}
   main{flex:1;overflow:auto;padding:14px}
   .card{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);box-shadow:var(--sh);padding:14px;margin-bottom:12px}
@@ -72,13 +81,20 @@
   .hide{display:none!important}
 </style>
 </head>
-<body>
+<body class="team">
 <header class="top">
   <svg viewBox="0 0 400 400" aria-hidden="true"><path d="M200 248.9A128 128 0 0 1 200 27.2A128 128 0 0 1 200 248.9Z" fill="#1E88E5"/><path d="M157.7 175.6A128 128 0 0 1 349.7 286.4A128 128 0 0 1 157.7 175.6Z" fill="#0B57D0"/><path d="M242.3 175.6A128 128 0 0 1 50.3 286.4A128 128 0 0 1 242.3 175.6Z" fill="#0B3B8F"/><g stroke="#fff" stroke-width="21" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M132 140L200 158L268 140"/><path d="M200 158V214"/><path d="M154 272L200 214L246 272"/></g><circle cx="200" cy="118" r="25" fill="#fff"/></svg>
-  <label for="project" class="hide">보낼 프로젝트</label>
-  <select id="project" aria-label="프로젝트와 목표 등급">
+  <div class="seg" role="radiogroup" aria-label="작업 방식">
+    <button type="button" role="radio" data-mode="solo" aria-checked="false">개인</button>
+    <button type="button" role="radio" data-mode="team" aria-checked="true">팀</button>
+  </div>
+  <select id="project" class="team-only" aria-label="보낼 프로젝트와 목표 등급">
     <option value="1" data-level="AA">공공데이터 포털 고도화 · AA</option>
     <option value="2" data-level="AAA">금융 서비스 접근성 보완 · AAA</option>
+  </select>
+  <select id="levelSel" class="solo-only" aria-label="목표 등급">
+    <option value="AA" data-level="AA">목표 AA</option>
+    <option value="AAA" data-level="AAA">목표 AAA</option>
   </select>
 </header>
 
@@ -115,6 +131,7 @@
     </div>
 
     <div id="saved" class="note hide"></div>
+    <div id="applied" class="applied hide"><span id="appliedText"></span><button type="button" id="revert">원래 색으로 되돌리기</button></div>
 
     <div class="card" id="altBox">
       <p class="eyebrow">대안 작성</p>
@@ -128,6 +145,8 @@
       <div style="margin-top:6px"><span class="bd" id="altBadge"></span></div>
       <div class="after hide" id="after"><span id="afterText"></span><small>대안 적용 시</small></div>
 
+      <button type="button" class="sec team-only" id="applyDraft" disabled>시안에 적용 · [검토 중] 표시</button>
+      <div class="team-only">
       <label for="usage">용도</label>
       <select id="usage">
         <option value="BODY">본문</option>
@@ -135,14 +154,15 @@
         <option value="SUB" selected>보조 텍스트</option>
       </select>
       <label for="aux">보조 신호 방안</label>
-      <textarea id="aux" placeholder="색 말고 무엇으로 구분할지 — 아이콘, 밑줄 등"></textarea>
+      <textarea id="aux" maxlength="300" placeholder="색 말고 무엇으로 구분할지 — 아이콘, 밑줄 등"></textarea>
       <label for="rationale">작성 근거</label>
-      <textarea id="rationale" placeholder="왜 이 색으로 정했는지"></textarea>
+      <textarea id="rationale" maxlength="500" placeholder="왜 이 색으로 정했는지"></textarea>
+      </div>
     </div>
 
-    <details>
-      <summary>보낼 주소</summary>
-      <label for="base">A11Y Manager 주소</label>
+    <details class="team-only">
+      <summary>승인 요청을 받을 A11Y Manager 주소</summary>
+      <label for="base">회사에서 따로 띄운 A11Y Manager가 있으면 그 주소로 바꿉니다</label>
       <input type="text" id="base" spellcheck="false">
     </details>
   </section>
@@ -150,7 +170,8 @@
 
 <footer class="foot hide" id="foot">
   <p class="hint" id="hint" role="status"></p>
-  <button class="pri" id="send" disabled>승인 요청 보내기</button>
+  <button class="pri team-only" id="send" disabled>승인 요청 보내기</button>
+  <button class="pri solo-only" id="applySolo" disabled>레이어에 적용</button>
 </footer>
 
 <script>
@@ -174,6 +195,8 @@ function requiredRatio(sizePx, weight, level){
   return large ? 3.0 : 4.5;
 }
 const fmt = n => n.toFixed(2);   // 프로토타입 화면과 같은 표기 (판정은 반올림 전 값으로 한다)
+// 미달인데 반올림하면 기준값과 같아 보이는 경우(4.497 → 4.50)는 내림해서 통과처럼 보이지 않게 한다
+const fmtR = (r, req) => (r < req && Number(r.toFixed(2)) >= Number(req.toFixed(2))) ? (Math.floor(r*100)/100).toFixed(2) : r.toFixed(2);
 
 
 // ===== 대체 색상 추천 — 색조·채도는 두고 명도만 움직여, 기준을 넘는 가장 가까운 색을 찾는다 =====
@@ -189,8 +212,14 @@ function hslToHex(H,S,L){
   return ('#'+f(0)+f(8)+f(4)).toUpperCase();
 }
 function suggestFor(fg, bg, target){
+  // 어둡게·밝게 두 방향을 모두 찾아, 원래 명도에서 덜 움직인 쪽을 고른다
+  const a = suggestDir(fg, bg, target, true), b = suggestDir(fg, bg, target, false);
+  if(!a || !b) return a || b;
+  const l0 = hexToHsl(fg).l;
+  return Math.abs(hexToHsl(a).l - l0) <= Math.abs(hexToHsl(b).l - l0) ? a : b;
+}
+function suggestDir(fg, bg, target, darken){
   const {h,s,l} = hexToHsl(fg);
-  const darken = luminance(bg) > 0.18;          // 밝은 배경이면 어둡게, 어두운 배경이면 밝게
   let lo = darken ? 0 : l, hi = darken ? l : 1;
   // 기준을 넘는 쪽 끝에서 원래 명도에 가장 가까운 지점을 이분 탐색
   for(let i=0;i<30;i++){
@@ -228,14 +257,21 @@ function normHex(v){
   return /^[0-9A-F]{6}$/.test(h) ? '#' + h : '';
 }
 
-function level(){ return $('project').selectedOptions[0].dataset.level; }
+let MODE = 'team';
+function level(){ return (MODE === 'solo' ? $('levelSel') : $('project')).selectedOptions[0].dataset.level; }
+function setMode(m){
+  MODE = m; document.body.classList.toggle('solo', m==='solo'); document.body.classList.toggle('team', m==='team');
+  document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.mode===m)));
+  parent.postMessage({ pluginMessage: { type:'saveMode', mode: m } }, '*');
+  if(!$('scanView').classList.contains('hide') && scanData) renderScan(); else if(lastData) show(lastData);
+}
 
 function update(){
   if(!cur) return;
   const req = requiredRatio(cur.size, cur.weight, level());
   const r = contrast(cur.fg, cur.bg);
   const pass = r >= req;
-  $('ratio').textContent = fmt(r) + ' : 1';
+  $('ratio').textContent = fmtR(r, req) + ' : 1';
   $('badge').textContent = pass ? level() + ' 통과' : level() + ' 미달';
   $('badge').className = 'bd ' + (pass ? 'ok' : 'no');
   $('req').textContent = '요구 ' + req.toFixed(1) + ' : 1 · ' + (isLargeText(cur.size, cur.weight) ? '큰 텍스트 기준 ' : '') + 'KWCAG 5.4.3 · ' + cur.size + 'px / ' + cur.weight;
@@ -250,7 +286,7 @@ function update(){
   let altPass = false;
   if(isHex(alt)){
     const ar = contrast(alt, cur.bg); altPass = ar >= req;
-    $('altBadge').textContent = fmt(ar) + ' : 1 · ' + (altPass ? '기준 충족' : '기준 미달');
+    $('altBadge').textContent = fmtR(ar, req) + ' : 1 · ' + (altPass ? '기준 충족' : '기준 미달');
     $('altBadge').className = 'bd ' + (altPass ? 'ok' : 'no');
     $('altPick').value = alt;
     $('after').classList.remove('hide'); $('after').style.background = cur.bg; $('afterText').style.color = alt;
@@ -261,7 +297,13 @@ function update(){
   const hasReason = $('rationale').value.trim().length > 0;
   const ok = !pass && altPass && hasReason;
   $('send').disabled = !ok;
-  $('hint').textContent = pass ? '' : (!isHex(alt) ? '대체 색상을 정하세요' : (!altPass ? '기준을 넘는 색상이어야 승인을 요청할 수 있습니다' : (!hasReason ? '왜 이 색으로 정했는지 적어 주세요' : '')));
+  $('send').textContent = cur.saved ? '승인 요청 다시 보내기' : '승인 요청 보내기';
+  const appliedNow = cur.applied && cur.applied.alt === alt;
+  $('applyDraft').disabled = pass || !altPass || appliedNow;
+  $('applySolo').disabled = pass || !altPass || appliedNow;
+  if(MODE === 'solo') $('hint').textContent = pass ? '' : (!isHex(alt) ? '추천 색을 고르거나 대체 색상을 넣으세요' : (!altPass ? '기준을 넘는 색상이어야 적용할 수 있습니다' : ''));
+  else if(ok && cur.saved) $('hint').textContent = '이미 보낸 요청이 있습니다. 다시 보내면 승인 대기함에 한 건이 더 생깁니다.';
+  else $('hint').textContent = pass ? '' : (!isHex(alt) ? '대체 색상을 정하세요' : (!altPass ? '기준을 넘는 색상이어야 승인을 요청할 수 있습니다' : (!hasReason ? '왜 이 색으로 정했는지 적어 주세요' : '')));
 }
 
 let lastId = null, lastData = null;
@@ -295,8 +337,16 @@ function show(d){
   $('pair').textContent = d.fg + '  on  ' + d.bg;
   const w = [];
   if(d.unsupported) w.push('그라디언트·이미지 배경이 있어 단색 기준으로만 계산했습니다. 결과를 눈으로 한 번 더 확인하세요.');
+  if(d.linked) w.push('색상 스타일·변수에 연결된 글자입니다. 레이어에 적용하면 연결이 끊기니, 가능하면 스타일이나 변수 값을 고치세요. 되돌리면 스타일 연결도 되살립니다.');
   if(d.mixed) w.push('글자 안에 색·크기가 다른 구간이 ' + d.segments.length + '개 있어, 가장 낮은 「' + d.worstText + '」 구간으로 판정했습니다.');
   $('warn').textContent = w.join(' '); $('warn').classList.toggle('hide', !w.length);
+  if(d.applied){
+    $('appliedText').textContent = d.applied.mode === 'team'
+      ? '시안 적용 중 · 원래 ' + d.applied.original + ' → ' + d.applied.alt + ' (승인 전)'
+      : '적용함 · 원래 ' + d.applied.original + ' → ' + d.applied.alt;
+    $('applied').classList.remove('hide');
+    if(!normHex($('altHex').value)) $('altHex').value = d.applied.alt;
+  } else $('applied').classList.add('hide');
   if(d.saved){
     $('saved').textContent = '이 레이어는 ' + d.saved.project + '에 대체 색상 ' + d.saved.alt + '으로 승인 요청을 보냈습니다. 확정은 A11Y Manager에서 UI 리드가 합니다.';
     $('saved').classList.remove('hide');
@@ -323,6 +373,15 @@ $('send').addEventListener('click', () => {
 });
 
 $('usage').addEventListener('change', update);
+$('levelSel').addEventListener('change', () => { if(!$('scanView').classList.contains('hide') && scanData) renderScan(); else if(lastData) show(lastData); });
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+function applyAlt(mode){
+  const alt = normHex($('altHex').value); if(!cur || !alt) return;
+  parent.postMessage({ pluginMessage: { type:'apply', nodeId: cur.id, alt, mode, judged: { fg: cur.fg, size: cur.size, weight: cur.weight, text: cur.worstText || cur.text || cur.name } } }, '*');
+}
+$('applyDraft').addEventListener('click', () => applyAlt('team'));
+$('applySolo').addEventListener('click', () => applyAlt('solo'));
+$('revert').addEventListener('click', () => { if(cur) parent.postMessage({ pluginMessage: { type:'revert', nodeId: cur.id } }, '*'); });
 $('project').addEventListener('change', () => { if(!$('scanView').classList.contains('hide') && scanData) renderScan(); else if(lastData) show(lastData); else update(); });
 ['altHex','aux','rationale'].forEach(id => $(id).addEventListener('input', update));
 $('altPick').addEventListener('input', e => { $('altHex').value = e.target.value.toUpperCase(); update(); });
@@ -351,8 +410,8 @@ function renderScan(){
   if(!g.length) list.innerHTML = '<div class="empty">' + ({fail:'미달인 텍스트가 없습니다.',check:'따로 확인할 텍스트가 없습니다.',pass:'통과한 텍스트가 없습니다.'})[scanTab] + '</div>';
   g.forEach(({d,j}) => {
     const b = document.createElement('button'); b.className = 'item'; b.type = 'button';
-    const tag = d.saved ? ' · 요청 보냄' : '';
-    b.innerHTML = '<span class="sw" style="background:'+d.bg+';color:'+j.fg+'">Aa</span><span class="it-main"><span class="it-name"></span><span class="it-sub"></span></span><span class="bd '+(j.pass?'ok':'no')+'">'+fmt(j.r)+' : 1</span>';
+    const tag = (d.saved ? ' · 요청 보냄' : '') + (d.applied && d.applied.mode === 'team' ? ' · 시안 적용' : '');
+    b.innerHTML = '<span class="sw" style="background:'+d.bg+';color:'+j.fg+'">Aa</span><span class="it-main"><span class="it-name"></span><span class="it-sub"></span></span><span class="bd '+(j.pass?'ok':'no')+'">'+fmtR(j.r, j.req)+' : 1</span>';
     b.querySelector('.it-name').textContent = d.text || d.name;
     b.querySelector('.it-sub').textContent = j.fg + ' on ' + d.bg + ' · 요구 ' + j.req.toFixed(1) + tag;
     b.setAttribute('aria-label', (d.text||d.name) + ', ' + fmt(j.r) + ' 대 1, ' + (j.pass?'통과':'미달') + tag);
@@ -367,7 +426,7 @@ $('back').addEventListener('click', () => { if(scanData) parent.postMessage({ pl
 
 window.onmessage = e => {
   const m = e.data.pluginMessage; if(!m) return;
-  if(m.type === 'config'){ $('base').value = m.baseUrl || DEFAULT_BASE; fileName = m.fileName || ''; }
+  if(m.type === 'config'){ $('base').value = m.baseUrl || DEFAULT_BASE; fileName = m.fileName || ''; MODE = m.mode || 'team'; document.body.classList.toggle('solo', MODE==='solo'); document.body.classList.toggle('team', MODE==='team'); document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.mode===MODE))); }
   if(m.type === 'selection') show(m.data);
 };
 parent.postMessage({ pluginMessage: { type:'ready' } }, '*');

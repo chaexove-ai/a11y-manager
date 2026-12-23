@@ -5,6 +5,8 @@
 figma.showUI(__html__, { width: 360, height: 720, themeColors: false });
 
 const PLUGIN_KEY = 'a11y';
+const APPLY_KEY = 'a11y-applied';   // 대안을 레이어에 적용했을 때 원래 색을 보관한다
+const REVIEW_TAG = '[검토 중] ';
 // 배경이 될 수 있는 층: 글자·선은 배경이 아니다
 const isSurface = n => n.visible !== false && 'fills' in n && n.type !== 'TEXT' && n.type !== 'LINE';
 
@@ -98,8 +100,13 @@ function read(node) {
   // 글자 안에 색·크기·굵기가 섞여 있으면 구간마다 따로 읽는다 (UI가 가장 불리한 구간으로 판정)
   const segs = [];
   let segUnsupported = false;
-  for (const sg of node.getStyledTextSegments(['fills', 'fontSize', 'fontWeight'])) {
-    const r = compositeFills(sg.fills, base);
+  let linked = false;
+  // 글자 레이어와 그 부모들의 불투명도(투명도 슬라이더)까지 곱해야 실제로 보이는 글자색이 된다
+  let op = 1;
+  for (let n = node; n && n.type !== 'PAGE'; n = n.parent) if (typeof n.opacity === 'number') op *= n.opacity;
+  for (const sg of node.getStyledTextSegments(['fills', 'fontSize', 'fontWeight', 'fillStyleId'])) {
+    if (sg.fillStyleId || (Array.isArray(sg.fills) && sg.fills.some(f => f.boundVariables && f.boundVariables.color))) linked = true;
+    const r = compositeFills(sg.fills, base, op);
     if (r.unsupported || !r.painted) segUnsupported = true;
     const one = { text: sg.characters.trim().slice(0, 24), fg: toHex(r.color), size: Math.round(sg.fontSize * 10) / 10, weight: sg.fontWeight };
     const same = segs.find(x => x.fg === one.fg && x.size === one.size && x.weight === one.weight);
@@ -109,6 +116,17 @@ function read(node) {
   const size = segs[0] ? segs[0].size : 16;
   const weight = segs[0] ? segs[0].weight : 400;
   const saved = node.getPluginData(PLUGIN_KEY);
+  const appliedRaw = node.getPluginData(APPLY_KEY);
+  const applied = appliedRaw ? JSON.parse(appliedRaw) : null;
+  // 팀 모드 시안은 아직 확정 전이라, 판정은 원래 색 기준으로 보여 준다
+  if (applied && applied.mode === 'team') {
+    return {
+      kind: 'text', id: node.id, name: applied.name, text: node.characters.slice(0, 40),
+      fg: applied.judged.fg, bg: bg.hex, size: applied.judged.size, weight: applied.judged.weight,
+      segments: [applied.judged], mixed: false, unsupported: bg.unsupported,
+      saved: saved ? JSON.parse(saved) : null, applied: { mode: 'team', alt: applied.alt, original: applied.judged.fg }
+    };
+  }
   return {
     kind: 'text',
     id: node.id,
@@ -119,9 +137,11 @@ function read(node) {
     size: size,
     weight: weight,
     segments: segs,
+    linked: linked,
     mixed: segs.length > 1,
     unsupported: bg.unsupported || fgRes.unsupported || !fgRes.painted,
-    saved: saved ? JSON.parse(saved) : null
+    saved: saved ? JSON.parse(saved) : null,
+    applied: applied ? { mode: applied.mode, alt: applied.alt, original: applied.judged.fg } : null
   };
 }
 
@@ -153,7 +173,8 @@ figma.on('currentpagechange', sendSelection);
 figma.ui.onmessage = async msg => {
   if (msg.type === 'ready') {
     const base = await figma.clientStorage.getAsync('baseUrl');
-    figma.ui.postMessage({ type: 'config', baseUrl: base || null, fileName: figma.root.name });
+    const mode = await figma.clientStorage.getAsync('mode');
+    figma.ui.postMessage({ type: 'config', baseUrl: base || null, fileName: figma.root.name, mode: mode || 'team' });
     sendSelection();
   }
   if (msg.type === 'saveBase') {
@@ -173,6 +194,58 @@ figma.ui.onmessage = async msg => {
     // 목록에서 고른 레이어로 이동 — 선택이 바뀌면 단일 판정 화면이 열린다
     const node = await figma.getNodeByIdAsync(msg.nodeId);
     if (node) { figma.currentPage.selection = [node]; figma.viewport.scrollAndZoomIntoView([node]); }
+  }
+  if (msg.type === 'apply') {
+    const node = await figma.getNodeByIdAsync(msg.nodeId);
+    if (!node || node.type !== 'TEXT') return;
+    const fonts = node.getRangeAllFontNames(0, node.characters.length);
+    await Promise.all(fonts.map(f => figma.loadFontAsync(f)));
+    const prev = node.getPluginData(APPLY_KEY);
+    // 원래 색은 처음 적용할 때 한 번만 보관한다 (다시 적용해도 진짜 원본으로 되돌아가게)
+    const keep = prev ? JSON.parse(prev) : {
+      name: node.name,
+      judged: msg.judged,
+      len: node.characters.length,
+      ranges: node.getStyledTextSegments(['fills', 'fillStyleId']).map(sg => ({ start: sg.start, end: sg.end, fills: sg.fills, styleId: sg.fillStyleId || '' }))
+    };
+    const base = hexToRgb(backgroundOf(node).hex);
+    const paint = [{ type: 'SOLID', color: hexToRgb(msg.alt) }];
+    for (const r of keep.ranges) {
+      // 판정에 걸린 색 구간만 바꾸고, 강조색 같은 다른 구간은 그대로 둔다
+      if (toHex(compositeFills(r.fills, base).color) === msg.judged.fg) node.setRangeFills(r.start, r.end, paint);
+    }
+    keep.alt = msg.alt; keep.mode = msg.mode;
+    const bare = node.name.startsWith(REVIEW_TAG) ? node.name.slice(REVIEW_TAG.length) : node.name;
+    node.name = msg.mode === 'team' ? REVIEW_TAG + bare : bare;
+    node.setPluginData(APPLY_KEY, JSON.stringify(keep));
+    figma.notify(msg.mode === 'team' ? '시안으로 적용했습니다 — 승인 전이라 레이어 이름에 [검토 중]을 붙였습니다' : '대체 색상을 적용했습니다');
+    sendSelection();
+  }
+  if (msg.type === 'revert') {
+    const node = await figma.getNodeByIdAsync(msg.nodeId);
+    const raw = node && node.getPluginData(APPLY_KEY);
+    if (!raw) return;
+    const keep = JSON.parse(raw);
+    const fonts = node.getRangeAllFontNames(0, node.characters.length);
+    await Promise.all(fonts.map(f => figma.loadFontAsync(f)));
+    // 적용한 뒤 글자를 고쳤으면 구간 위치가 어긋나므로, 첫 구간의 원래 색을 글자 전체에 되돌린다
+    const ranges = node.characters.length === keep.len ? keep.ranges
+      : [{ start: 0, end: node.characters.length, fills: keep.ranges[0].fills, styleId: keep.ranges[0].styleId }];
+    for (const r of ranges) {
+      if (r.end <= r.start) continue;
+      // 색상 스타일에 연결돼 있던 구간은 스타일 연결까지 되살린다
+      if (r.styleId) await node.setRangeFillStyleIdAsync(r.start, r.end, r.styleId);
+      else node.setRangeFills(r.start, r.end, r.fills);
+    }
+    if (node.characters.length !== keep.len) figma.notify('적용한 뒤 글자가 바뀌어, 첫 구간의 원래 색으로 글자 전체를 되돌렸습니다');
+    // 그사이 레이어 이름을 바꿨을 수 있으니, 원래 이름을 덮어쓰지 않고 [검토 중] 표시만 뗀다
+    node.name = node.name.startsWith(REVIEW_TAG) ? node.name.slice(REVIEW_TAG.length) : node.name;
+    node.setPluginData(APPLY_KEY, '');
+    figma.notify('원래 색으로 되돌렸습니다');
+    sendSelection();
+  }
+  if (msg.type === 'saveMode') {
+    await figma.clientStorage.setAsync('mode', msg.mode);
   }
   if (msg.type === 'clearSaved') {
     const node = await figma.getNodeByIdAsync(msg.nodeId);
