@@ -4,128 +4,141 @@
 <meta charset="utf-8">
 <style>
   :root{
-    --bg:#FFFFFF; --sf2:#F8FAFD; --bd:#E4E8F0; --bd2:#7E8CA0;
+    --bg:#F2F5FA; --sf:#FFFFFF; --sf2:#F8FAFD; --bd:#E4E8F0; --bd2:#7E8CA0;
     --tx:#101828; --tx2:#475467; --tx3:#667085;
-    --b50:#EEF4FF; --b600:#0B57D0; --b700:#0B3B8F;
+    --b50:#EEF4FF; --b100:#DCE7FE; --b600:#0B57D0; --b700:#0B3B8F;
     --suc:#067647; --suc-t:#ECFDF3; --dng:#B42318; --dng-t:#FEF3F2; --wrn:#B54708; --wrn-t:#FFF8EB;
+    --r:12px; --sh:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);
   }
   *{box-sizing:border-box}
-  body{margin:0;font:13px/1.5 Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;color:var(--tx);background:var(--bg)}
-  main{padding:14px 16px 16px}
-  .cap{font-size:12px;color:var(--tx3);margin:0 0 4px}
-  .name{font-weight:700;font-size:14px;margin:0 0 10px;word-break:keep-all}
-  .preview{border-radius:10px;padding:18px 16px;margin-bottom:10px;border:1px solid var(--bd)}
-  .pair{font:12px/1.4 ui-monospace,Menlo,monospace;color:var(--tx2);margin-bottom:6px}
-  .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-  .ratio{font-size:30px;font-weight:700;letter-spacing:-.5px}
-  .bd{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;border:1px solid transparent}
-  .bd.ok{background:var(--suc-t);color:var(--suc)} .bd.no{background:var(--dng-t);color:var(--dng)} .bd.wrn{background:var(--wrn-t);color:var(--wrn)}
-  .req{font-size:12px;color:var(--tx2);margin:4px 0 12px}
-  label{display:block;font-size:12px;font-weight:600;color:var(--tx2);margin:12px 0 4px}
+  html,body{height:100%}
+  body{margin:0;word-break:keep-all;font:13px/1.5 Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;color:var(--tx);background:var(--bg);display:flex;flex-direction:column}
+  .top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--sf);border-bottom:1px solid var(--bd)}
+  .top svg{width:22px;height:22px;flex:none}
+  .top select{margin-left:auto;width:auto;max-width:210px;font-size:12px;font-weight:600;padding:6px 26px 6px 10px;border-radius:99px;border:1px solid var(--bd);background:var(--sf2)}
+  main{flex:1;overflow:auto;padding:14px}
+  .card{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);box-shadow:var(--sh);padding:14px;margin-bottom:12px}
+  .eyebrow{font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--tx3);text-transform:uppercase;margin:0 0 6px}
+  .layer{display:flex;align-items:center;gap:8px;margin:0 0 12px}
+  .layer .name{font-weight:700;font-size:14px;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+  .tag{font-size:11px;font-weight:600;color:var(--tx2);background:var(--sf2);border:1px solid var(--bd);border-radius:6px;padding:1px 6px;flex:none}
+  .stage{border-radius:10px;border:1px solid rgba(16,24,40,.08);overflow:hidden}
+  .stage .txt{padding:22px 16px;font-size:20px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .stage .bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:var(--sf);border-top:1px solid var(--bd)}
+  .pair{font:12px/1.4 ui-monospace,Menlo,monospace;color:var(--tx2)}
+  .score{display:flex;align-items:baseline;gap:10px;margin:12px 0 2px}
+  .ratio{font-size:32px;font-weight:800;letter-spacing:-.8px;line-height:1}
+  .bd{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap}
+  .bd.ok{background:var(--suc-t);color:var(--suc)} .bd.no{background:var(--dng-t);color:var(--dng)}
+  .req{font-size:12px;color:var(--tx2);margin:6px 0 0}
+  .meter{height:6px;border-radius:99px;background:var(--bd);margin-top:10px;position:relative;overflow:visible}
+  .meter i{position:absolute;left:0;top:0;bottom:0;border-radius:99px}
+  .meter b{position:absolute;top:-4px;width:2px;height:14px;background:var(--tx);border-radius:2px}
+  label{display:block;font-size:12px;font-weight:600;color:var(--tx2);margin:12px 0 5px}
   input[type=text],select,textarea{width:100%;font:inherit;color:var(--tx);border:1px solid var(--bd2);border-radius:8px;padding:8px 10px;background:#fff}
-  textarea{min-height:58px;resize:vertical}
+  textarea{min-height:56px;resize:vertical}
   input:focus,select:focus,textarea:focus,button:focus-visible,summary:focus{outline:2px solid var(--b600);outline-offset:1px}
   .alt{display:flex;gap:6px;align-items:center}
-  .alt input[type=color]{width:38px;height:36px;border:1px solid var(--bd2);border-radius:8px;padding:2px;background:#fff}
-  .two{display:grid;grid-template-columns:1fr;gap:0}
-  button{font:inherit;font-weight:700;border-radius:8px;padding:10px 12px;border:1px solid transparent;cursor:pointer;width:100%}
-  .pri{background:var(--b600);color:#fff;margin-top:14px}
-  .pri:disabled{background:#E5E8EF;color:#667085;cursor:not-allowed}
-  .sec{background:#fff;color:var(--tx);border-color:var(--bd2);margin-top:8px}
-  .hint{font-size:12px;color:var(--tx2);margin-top:6px;min-height:18px}
-  .note{background:var(--b50);color:var(--b700);border-radius:8px;padding:10px 12px;font-size:12px;margin-top:10px}
-  .warn{background:var(--wrn-t);color:var(--wrn);border-radius:8px;padding:10px 12px;font-size:12px;margin-bottom:10px}
-  .empty{color:var(--tx2);padding:28px 4px;text-align:center}
-  details{margin-top:14px;font-size:12px;color:var(--tx2)} summary{cursor:pointer;border-radius:4px} summary:focus-visible{outline:2px solid var(--b600);outline-offset:2px}
-.sugs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
-  .sug{display:inline-flex;align-items:center;gap:6px;width:auto;padding:6px 10px;font-size:12px;font-weight:600;background:#fff;color:var(--tx);border:1px solid var(--bd2);border-radius:99px;margin:0}
+  .alt input[type=color]{width:38px;height:36px;border:1px solid var(--bd2);border-radius:8px;padding:2px;background:#fff;flex:none}
+  .sugs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+  .sug{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;font:inherit;font-size:12px;font-weight:600;background:#fff;color:var(--tx);border:1px solid var(--bd);border-radius:99px;cursor:pointer}
   .sug i{width:14px;height:14px;border-radius:4px;display:inline-block;border:1px solid rgba(0,0,0,.15)}
   .sug:hover{border-color:var(--b600)}
   .sug[aria-pressed=true]{border:2px solid var(--b600);background:var(--b50)}
-  .after{border-radius:10px;padding:12px 16px;margin-top:8px;border:1px solid var(--bd);display:flex;justify-content:space-between;align-items:center;gap:8px}
-  .after small{font-size:11px;color:var(--tx2);font-weight:600}
-  .sugcap{font-size:12px;color:var(--tx2);margin:0}
-  .tabs{display:flex;gap:4px;background:var(--sf2);border:1px solid var(--bd);border-radius:10px;padding:3px;margin:10px 0}
-  .tab{flex:1;width:auto;margin:0;padding:7px 6px;font-size:12px;background:transparent;color:var(--tx2);border:0;border-radius:7px}
-  .tab[aria-selected=true]{background:#fff;color:var(--tx);box-shadow:0 1px 2px rgba(16,24,40,.12)}
-  .item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font-weight:400;background:#fff;border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin:0 0 6px;color:var(--tx)}
+  .sugcap{font-size:12px;color:var(--tx2);margin:0 0 8px}
+  .after{border-radius:10px;padding:12px 14px;margin-top:8px;border:1px solid rgba(16,24,40,.08);display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:16px}
+  .after small{font-size:11px;color:var(--tx2);font-weight:700;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px}
+  .foot{position:sticky;bottom:0;z-index:5;background:var(--sf);border-top:1px solid var(--bd);padding:10px 14px}
+  .foot .hint{font-size:12px;color:var(--tx2);margin:0 0 6px;min-height:0}
+  button.pri{width:100%;font:inherit;font-weight:700;border-radius:10px;padding:11px 12px;border:0;background:var(--b600);color:#fff;cursor:pointer}
+  button.pri:disabled{background:#E5E8EF;color:#667085;cursor:not-allowed}
+  .note{background:var(--b50);color:var(--b700);border-radius:10px;padding:10px 12px;font-size:12px;margin-bottom:12px}
+  .warn{background:var(--wrn-t);color:var(--wrn);border-radius:10px;padding:10px 12px;font-size:12px;margin-bottom:12px}
+  .empty{color:var(--tx2);padding:40px 12px;text-align:center}
+  .empty svg{width:44px;height:44px;display:block;margin:0 auto 12px;opacity:.9}
+  details{font-size:12px;color:var(--tx2);margin:4px 2px 12px} summary{cursor:pointer;border-radius:4px}
+  .back{display:inline-flex;align-items:center;gap:4px;margin:0 0 10px;padding:4px 0;background:none;border:0;color:var(--b600);font:inherit;font-weight:700;font-size:12px;cursor:pointer}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0}
+  .tab{font:inherit;text-align:left;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--sf);cursor:pointer;color:var(--tx2);font-size:12px;font-weight:600}
+  .tab b{display:block;font-size:22px;font-weight:800;color:var(--tx);line-height:1.1;margin-top:2px}
+  .tab[data-tab=fail] b{color:var(--dng)} .tab[data-tab=pass] b{color:var(--suc)}
+  .tab[aria-selected=true]{border:2px solid var(--b600);background:var(--b50);padding:9px}
+  .item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font:inherit;background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin:0 0 6px;color:var(--tx);cursor:pointer;box-shadow:var(--sh)}
   .item:hover{border-color:var(--b600)}
-  .sw{width:30px;height:30px;border-radius:7px;flex:none;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;border:1px solid rgba(0,0,0,.08)}
+  .sw{width:32px;height:32px;border-radius:8px;flex:none;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;border:1px solid rgba(0,0,0,.08)}
   .it-main{flex:1;min-width:0}
   .it-name{display:block;font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .it-sub{display:block;font-size:12px;color:var(--tx2)}
-  .back{width:auto;margin:0 0 10px;padding:4px 0;background:none;border:0;color:var(--b600);font-weight:600;font-size:12px}
-  .hide{display:none}
+  .hide{display:none!important}
 </style>
 </head>
 <body>
+<header class="top">
+  <svg viewBox="0 0 400 400" aria-hidden="true"><path d="M200 248.9A128 128 0 0 1 200 27.2A128 128 0 0 1 200 248.9Z" fill="#1E88E5"/><path d="M157.7 175.6A128 128 0 0 1 349.7 286.4A128 128 0 0 1 157.7 175.6Z" fill="#0B57D0"/><path d="M242.3 175.6A128 128 0 0 1 50.3 286.4A128 128 0 0 1 242.3 175.6Z" fill="#0B3B8F"/><g stroke="#fff" stroke-width="21" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M132 140L200 158L268 140"/><path d="M200 158V214"/><path d="M154 272L200 214L246 272"/></g><circle cx="200" cy="118" r="25" fill="#fff"/></svg>
+  <label for="project" class="hide">보낼 프로젝트</label>
+  <select id="project" aria-label="프로젝트와 목표 등급">
+    <option value="1" data-level="AA">공공데이터 포털 고도화 · AA</option>
+    <option value="2" data-level="AAA">금융 서비스 접근성 보완 · AAA</option>
+  </select>
+</header>
+
 <main>
-  <div id="empty" class="empty" role="status">텍스트 레이어나 프레임을 선택하세요.</div>
+  <div id="empty" class="empty" role="status">
+    <svg viewBox="0 0 400 400" aria-hidden="true"><path d="M200 248.9A128 128 0 0 1 200 27.2A128 128 0 0 1 200 248.9Z" fill="#1E88E5"/><path d="M157.7 175.6A128 128 0 0 1 349.7 286.4A128 128 0 0 1 157.7 175.6Z" fill="#0B57D0"/><path d="M242.3 175.6A128 128 0 0 1 50.3 286.4A128 128 0 0 1 242.3 175.6Z" fill="#0B3B8F"/><g stroke="#fff" stroke-width="21" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M132 140L200 158L268 140"/><path d="M200 158V214"/><path d="M154 272L200 214L246 272"/></g><circle cx="200" cy="118" r="25" fill="#fff"/></svg>
+    <span id="emptyMsg">텍스트 레이어나 프레임을 선택하세요.</span>
+  </div>
 
   <section id="scanView" class="hide" aria-live="polite">
-    <p class="cap">선택한 프레임</p>
-    <p class="name" id="scanName"></p>
-    <label for="scanProject" style="margin-top:0">목표 등급 기준 프로젝트</label>
-    <select id="scanProject">
-      <option value="1" data-level="AA">공공데이터 포털 고도화 · AA</option>
-      <option value="2" data-level="AAA">금융 서비스 접근성 보완 · AAA</option>
-    </select>
-    <div class="tabs" role="tablist" aria-label="판정 결과">
-      <button class="tab" role="tab" data-tab="fail" aria-selected="true">미달 <b id="nFail"></b></button>
-      <button class="tab" role="tab" data-tab="check" aria-selected="false">확인 필요 <b id="nCheck"></b></button>
-      <button class="tab" role="tab" data-tab="pass" aria-selected="false">통과 <b id="nPass"></b></button>
+    <p class="eyebrow">프레임 검사</p>
+    <div class="layer"><p class="name" id="scanName"></p></div>
+    <div class="stats" role="tablist" aria-label="판정 결과">
+      <button class="tab" role="tab" data-tab="fail" aria-selected="true">미달<b id="nFail"></b></button>
+      <button class="tab" role="tab" data-tab="check" aria-selected="false">확인 필요<b id="nCheck"></b></button>
+      <button class="tab" role="tab" data-tab="pass" aria-selected="false">통과<b id="nPass"></b></button>
     </div>
     <div id="scanList"></div>
-    <p class="hint" id="scanNote"></p>
+    <p class="req" id="scanNote"></p>
   </section>
 
   <section id="panel" class="hide" aria-live="polite">
     <button class="back hide" id="back">← 프레임 목록으로</button>
-    <p class="cap">선택한 레이어</p>
-    <p class="name" id="name"></p>
-    <div id="warn" class="warn hide"></div>
-
-    <div class="preview" id="preview"><span id="sample"></span></div>
-    <div class="pair" id="pair"></div>
-    <div class="row"><span class="ratio" id="ratio"></span><span class="bd" id="badge"></span></div>
-    <p class="req" id="req"></p>
-
-    <div class="two">
-      <div><label for="project">보낼 프로젝트</label>
-        <select id="project">
-          <option value="1" data-level="AA">공공데이터 포털 고도화 · AA</option>
-          <option value="2" data-level="AAA">금융 서비스 접근성 보완 · AAA</option>
-        </select></div>
-      <div><label for="usage">용도</label>
-        <select id="usage">
-          <option value="BODY">본문</option>
-          <option value="CTA">CTA 버튼</option>
-          <option value="SUB" selected>보조 텍스트</option>
-        </select></div>
+    <div class="card">
+      <div class="layer"><p class="name" id="name"></p><span class="tag">Text</span></div>
+      <div id="warn" class="warn hide"></div>
+      <div class="stage" id="preview">
+        <div class="txt" id="sample"></div>
+        <div class="bar"><span class="pair" id="pair"></span><span class="bd" id="badge"></span></div>
+      </div>
+      <div class="score"><span class="ratio" id="ratio"></span></div>
+      <div class="meter" aria-hidden="true"><i id="meterFill"></i><b id="meterMark"></b></div>
+      <p class="req" id="req"></p>
     </div>
 
-    <div id="altBox">
-      <label for="altHex">대체 색상</label>
+    <div id="saved" class="note hide"></div>
+
+    <div class="card" id="altBox">
+      <p class="eyebrow">대안 작성</p>
       <p class="sugcap" id="sugCap">원래 색조는 두고 명도만 바꾼 추천입니다. 고르는 건 디자이너가 합니다.</p>
       <div class="sugs" id="sugs" role="group" aria-label="추천 대체 색상"></div>
+      <label for="altHex" style="margin-top:0">대체 색상</label>
       <div class="alt">
         <input type="color" id="altPick" aria-label="대체 색상 고르기">
         <input type="text" id="altHex" maxlength="7" autocomplete="off" placeholder="예: #6B6B6B" spellcheck="false">
       </div>
-      <div class="row" style="margin-top:6px"><span class="bd" id="altBadge"></span></div>
+      <div style="margin-top:6px"><span class="bd" id="altBadge"></span></div>
       <div class="after hide" id="after"><span id="afterText"></span><small>대안 적용 시</small></div>
 
+      <label for="usage">용도</label>
+      <select id="usage">
+        <option value="BODY">본문</option>
+        <option value="CTA">CTA 버튼</option>
+        <option value="SUB" selected>보조 텍스트</option>
+      </select>
       <label for="aux">보조 신호 방안</label>
       <textarea id="aux" placeholder="색 말고 무엇으로 구분할지 — 아이콘, 밑줄 등"></textarea>
-
       <label for="rationale">작성 근거</label>
       <textarea id="rationale" placeholder="왜 이 색으로 정했는지"></textarea>
-
-      <button class="pri" id="send" disabled>승인 요청 보내기</button>
-      <div class="hint" id="hint" role="status"></div>
     </div>
-
-    <div id="saved" class="note hide"></div>
 
     <details>
       <summary>보낼 주소</summary>
@@ -134,6 +147,11 @@
     </details>
   </section>
 </main>
+
+<footer class="foot hide" id="foot">
+  <p class="hint" id="hint" role="status"></p>
+  <button class="pri" id="send" disabled>승인 요청 보내기</button>
+</footer>
 
 <script>
 // ===== 프로토타입(index.html)과 같은 판정 공식 =====
@@ -222,6 +240,10 @@ function update(){
   $('badge').className = 'bd ' + (pass ? 'ok' : 'no');
   $('req').textContent = '요구 ' + req.toFixed(1) + ' : 1 · ' + (isLargeText(cur.size, cur.weight) ? '큰 텍스트 기준 ' : '') + 'KWCAG 5.4.3 · ' + cur.size + 'px / ' + cur.weight;
   $('altBox').classList.toggle('hide', pass);
+  $('foot').classList.toggle('hide', pass);
+  const pct = Math.min(1, r / Math.max(req*1.6, 7.5));
+  $('meterFill').style.width = (pct*100)+'%'; $('meterFill').style.background = pass ? 'var(--suc)' : 'var(--dng)';
+  $('meterMark').style.left = 'calc(' + (Math.min(1, req / Math.max(req*1.6, 7.5))*100) + '% - 1px)';
   if(!pass) renderSugs(req);
 
   const alt = normHex($('altHex').value);
@@ -242,18 +264,25 @@ function update(){
   $('hint').textContent = pass ? '' : (!isHex(alt) ? '대체 색상을 정하세요' : (!altPass ? '기준을 넘는 색상이어야 승인을 요청할 수 있습니다' : (!hasReason ? '왜 이 색으로 정했는지 적어 주세요' : '')));
 }
 
-let lastId = null;
+let lastId = null, lastData = null;
 function show(d){
+  if(d.kind === 'text') lastData = d;
   if(d.id && d.id !== lastId){ ['altHex','aux','rationale'].forEach(id => $(id).value = ''); lastId = d.id; }   // 다른 레이어로 바뀌면 앞 레이어의 입력을 비운다
   cur = null;
-  $('panel').classList.add('hide'); $('scanView').classList.add('hide'); $('empty').classList.remove('hide');
+  $('panel').classList.add('hide'); $('scanView').classList.add('hide'); $('foot').classList.add('hide'); $('empty').classList.remove('hide');
   if(d.kind === 'scan'){
     scanData = d; $('empty').classList.add('hide'); $('scanView').classList.remove('hide');
     $('scanName').textContent = d.name + ' · 텍스트 ' + d.total + '개'; renderScan(); return;
   }
-  if(d.kind === 'none'){ $('empty').textContent = '텍스트 레이어나 프레임을 선택하세요.'; return; }
-  if(d.kind === 'many'){ $('empty').textContent = '한 번에 한 레이어만 판정합니다. 하나만 선택하세요.'; return; }
-  if(d.kind === 'notText'){ $('empty').textContent = '「' + d.name + '」 안에는 판정할 텍스트가 없습니다.'; return; }
+  if(d.kind === 'none'){ $('emptyMsg').textContent = '텍스트 레이어나 프레임을 선택하세요.'; return; }
+  if(d.kind === 'many'){ $('emptyMsg').textContent = '한 번에 한 레이어만 판정합니다. 하나만 선택하세요.'; return; }
+  if(d.kind === 'notText'){ $('emptyMsg').textContent = '「' + d.name + '」 안에는 판정할 텍스트가 없습니다.'; return; }
+  // 섞인 구간이 있으면, 목표 등급 기준으로 가장 여유가 없는 구간을 판정 대상으로 삼는다
+  if(d.segments && d.segments.length > 1){
+    const lv = $('project').selectedOptions[0].dataset.level;
+    const worst = d.segments.map(sg => ({ sg, m: contrast(sg.fg, d.bg) / requiredRatio(sg.size, sg.weight, lv) })).sort((a,b) => a.m - b.m)[0].sg;
+    d = Object.assign({}, d, { fg: worst.fg, size: worst.size, weight: worst.weight, worstText: worst.text });
+  }
   cur = d;
   $('empty').classList.add('hide'); $('panel').classList.remove('hide');
   $('name').textContent = d.name;
@@ -266,7 +295,7 @@ function show(d){
   $('pair').textContent = d.fg + '  on  ' + d.bg;
   const w = [];
   if(d.unsupported) w.push('그라디언트·이미지 배경이 있어 단색 기준으로만 계산했습니다. 결과를 눈으로 한 번 더 확인하세요.');
-  if(d.mixed) w.push('글자 안에 여러 색·크기가 섞여 있어 첫 글자 기준으로 판정했습니다.');
+  if(d.mixed) w.push('글자 안에 색·크기가 다른 구간이 ' + d.segments.length + '개 있어, 가장 낮은 「' + d.worstText + '」 구간으로 판정했습니다.');
   $('warn').textContent = w.join(' '); $('warn').classList.toggle('hide', !w.length);
   if(d.saved){
     $('saved').textContent = '이 레이어는 ' + d.saved.project + '에 대체 색상 ' + d.saved.alt + '으로 승인 요청을 보냈습니다. 확정은 A11Y Manager에서 UI 리드가 합니다.';
@@ -293,21 +322,26 @@ $('send').addEventListener('click', () => {
   parent.postMessage({ pluginMessage: { type:'send', nodeId: cur.id, url, alt: payload.alt, projectName: opt.textContent.split(' · ')[0] } }, '*');
 });
 
-['project','usage'].forEach(id => $(id).addEventListener('change', update));
+$('usage').addEventListener('change', update);
+$('project').addEventListener('change', () => { if(!$('scanView').classList.contains('hide') && scanData) renderScan(); else if(lastData) show(lastData); else update(); });
 ['altHex','aux','rationale'].forEach(id => $(id).addEventListener('input', update));
 $('altPick').addEventListener('input', e => { $('altHex').value = e.target.value.toUpperCase(); update(); });
 $('base').addEventListener('change', () => parent.postMessage({ pluginMessage: { type:'saveBase', baseUrl: $('base').value.trim() } }, '*'));
 
 // ===== 프레임 검사 =====
 let scanData = null, scanTab = 'fail';
-function scanLevel(){ return $('scanProject').selectedOptions[0].dataset.level; }
-function judge(d, lv){ const req = requiredRatio(d.size, d.weight, lv); const r = contrast(d.fg, d.bg); return { req, r, pass: r >= req }; }
+function scanLevel(){ return level(); }
+function judge(d, lv){
+  const segs = (d.segments && d.segments.length) ? d.segments : [d];
+  const js = segs.map(sg => { const req = requiredRatio(sg.size, sg.weight, lv); const r = contrast(sg.fg, d.bg); return { req, r, pass: r >= req, fg: sg.fg, m: r/req }; }).sort((a,b) => a.m - b.m);
+  return js[0];
+}
 function renderScan(){
   const lv = scanLevel();
   const rows = scanData.items.map(d => ({ d, j: judge(d, lv) }));
   const groups = {
     fail: rows.filter(x => !x.j.pass && !x.d.unsupported).sort((a,b) => a.j.r - b.j.r),
-    check: rows.filter(x => x.d.unsupported || x.d.mixed),
+    check: rows.filter(x => x.d.unsupported),
     pass: rows.filter(x => x.j.pass && !x.d.unsupported)
   };
   $('nFail').textContent = groups.fail.length; $('nCheck').textContent = groups.check.length; $('nPass').textContent = groups.pass.length;
@@ -318,17 +352,17 @@ function renderScan(){
   g.forEach(({d,j}) => {
     const b = document.createElement('button'); b.className = 'item'; b.type = 'button';
     const tag = d.saved ? ' · 요청 보냄' : '';
-    b.innerHTML = '<span class="sw" style="background:'+d.bg+';color:'+d.fg+'">Aa</span><span class="it-main"><span class="it-name"></span><span class="it-sub"></span></span><span class="bd '+(j.pass?'ok':'no')+'">'+fmt(j.r)+' : 1</span>';
+    b.innerHTML = '<span class="sw" style="background:'+d.bg+';color:'+j.fg+'">Aa</span><span class="it-main"><span class="it-name"></span><span class="it-sub"></span></span><span class="bd '+(j.pass?'ok':'no')+'">'+fmt(j.r)+' : 1</span>';
     b.querySelector('.it-name').textContent = d.text || d.name;
-    b.querySelector('.it-sub').textContent = d.fg + ' on ' + d.bg + ' · 요구 ' + j.req.toFixed(1) + tag;
+    b.querySelector('.it-sub').textContent = j.fg + ' on ' + d.bg + ' · 요구 ' + j.req.toFixed(1) + tag;
     b.setAttribute('aria-label', (d.text||d.name) + ', ' + fmt(j.r) + ' 대 1, ' + (j.pass?'통과':'미달') + tag);
-    b.addEventListener('click', () => { $('project').value = $('scanProject').value; parent.postMessage({ pluginMessage: { type:'focus', nodeId: d.id } }, '*'); });
+    b.addEventListener('click', () => { parent.postMessage({ pluginMessage: { type:'focus', nodeId: d.id } }, '*'); });
     list.appendChild(b);
   });
   $('scanNote').textContent = (scanData.limited ? '텍스트가 많아 앞의 ' + scanData.items.length + '개만 검사했습니다. ' : '') + (scanTab==='check' ? '그라디언트·이미지 배경이나 섞인 글자색은 눈으로 한 번 더 확인하세요.' : '');
 }
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => { scanTab = t.dataset.tab; renderScan(); }));
-$('scanProject').addEventListener('change', renderScan);
+
 $('back').addEventListener('click', () => { if(scanData) parent.postMessage({ pluginMessage: { type:'focus', nodeId: scanData.id } }, '*'); });
 
 window.onmessage = e => {

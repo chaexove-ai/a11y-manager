@@ -22,23 +22,26 @@ function blend(top, a, bottom) {
   };
 }
 
-// 칠 목록에서 보이는 단색만 아래에서 위 순서로 합성한다. 그라디언트·이미지가 있으면 판정할 수 없다고 알린다.
-function compositeFills(fills, base) {
+// 칠 목록을 아래에서 위 순서로 합성한다. 불투명한 단색이 덮으면 그 아래의 그라디언트·이미지는 보이지 않으므로 경고를 지운다.
+function compositeFills(fills, base, layerOpacity) {
+  const lo = layerOpacity === undefined ? 1 : layerOpacity;
   let color = base;
   let unsupported = false;
   let painted = false;
-  if (!Array.isArray(fills)) return { color, unsupported: true, painted };
+  let covered = false;
+  if (!Array.isArray(fills)) return { color, unsupported: true, painted, covered };
   for (const p of fills) {
     if (p.visible === false) continue;
     if (p.type === 'SOLID') {
-      const a = (p.opacity === undefined ? 1 : p.opacity);
+      const a = (p.opacity === undefined ? 1 : p.opacity) * lo;
       color = blend(p.color, a, color);
       painted = true;
+      if (a >= 0.999) { unsupported = false; covered = true; }
     } else {
       unsupported = true;
     }
   }
-  return { color, unsupported, painted };
+  return { color, unsupported, painted, covered };
 }
 
 function contains(outer, inner) {
@@ -79,9 +82,10 @@ function backgroundOf(node) {
   let color = pageBg ? pageBg.color : { r: 1, g: 1, b: 1 };
   let unsupported = false;
   for (let i = layers.length - 1; i >= 0; i--) {
-    const res = compositeFills(layers[i].fills, color);
+    const layer = layers[i];
+    const res = compositeFills(layer.fills, color, layer.opacity === undefined ? 1 : layer.opacity);
     color = res.color;
-    if (res.unsupported) unsupported = true;
+    unsupported = res.covered ? res.unsupported : (unsupported || res.unsupported);
   }
   return { hex: toHex(color), unsupported };
 }
@@ -89,11 +93,21 @@ function backgroundOf(node) {
 function read(node) {
   if (!node) return { kind: 'none' };
   if (node.type !== 'TEXT') return { kind: 'notText', name: node.name };
-  const fills = node.fills === figma.mixed ? node.getRangeFills(0, 1) : node.fills;
   const bg = backgroundOf(node);
-  const fgRes = compositeFills(fills, hexToRgb(bg.hex));
-  const size = node.fontSize === figma.mixed ? node.getRangeFontSize(0, 1) : node.fontSize;
-  const weight = node.fontWeight === figma.mixed ? node.getRangeFontWeight(0, 1) : node.fontWeight;
+  const base = hexToRgb(bg.hex);
+  // 글자 안에 색·크기·굵기가 섞여 있으면 구간마다 따로 읽는다 (UI가 가장 불리한 구간으로 판정)
+  const segs = [];
+  let segUnsupported = false;
+  for (const sg of node.getStyledTextSegments(['fills', 'fontSize', 'fontWeight'])) {
+    const r = compositeFills(sg.fills, base);
+    if (r.unsupported || !r.painted) segUnsupported = true;
+    const one = { text: sg.characters.trim().slice(0, 24), fg: toHex(r.color), size: Math.round(sg.fontSize * 10) / 10, weight: sg.fontWeight };
+    const same = segs.find(x => x.fg === one.fg && x.size === one.size && x.weight === one.weight);
+    if (!same) segs.push(one);
+  }
+  const fgRes = { color: hexToRgb(segs[0] ? segs[0].fg : '#000000'), unsupported: segUnsupported, painted: segs.length > 0 };
+  const size = segs[0] ? segs[0].size : 16;
+  const weight = segs[0] ? segs[0].weight : 400;
   const saved = node.getPluginData(PLUGIN_KEY);
   return {
     kind: 'text',
@@ -102,9 +116,10 @@ function read(node) {
     text: node.characters.slice(0, 40),
     fg: toHex(fgRes.color),
     bg: bg.hex,
-    size: Math.round(size * 10) / 10,
+    size: size,
     weight: weight,
-    mixed: node.fills === figma.mixed || node.fontSize === figma.mixed,
+    segments: segs,
+    mixed: segs.length > 1,
     unsupported: bg.unsupported || fgRes.unsupported || !fgRes.painted,
     saved: saved ? JSON.parse(saved) : null
   };
