@@ -137,6 +137,8 @@ function read(node) {
     size: size,
     weight: weight,
     segments: segs,
+    opacity: Math.round(op * 1000) / 1000,
+    ownOpacity: typeof node.opacity === 'number' ? node.opacity : 1,
     linked: linked,
     mixed: segs.length > 1,
     unsupported: bg.unsupported || fgRes.unsupported || !fgRes.painted,
@@ -168,7 +170,26 @@ function sendSelection() {
 }
 
 figma.on('selectionchange', sendSelection);
-figma.on('currentpagechange', sendSelection);
+
+// 피그마에서 색·불투명도·글자를 고치면 창에도 바로 반영한다 (선택을 다시 하지 않아도 되게)
+let refreshTimer = null;
+function scheduleRefresh() {
+  clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(sendSelection, 150);
+}
+function onNodeChange(e) {
+  if (!figma.currentPage.selection.length) return;
+  // 선택한 레이어 자신·부모·배경 도형 중 무엇이 바뀌어도 결과가 달라질 수 있어, 선택이 있으면 다시 읽는다
+  if (e.nodeChanges.some(c => c.type === 'PROPERTY_CHANGE' || c.type === 'CREATE' || c.type === 'DELETE')) scheduleRefresh();
+}
+let watchedPage = null;
+function watchPage() {
+  if (watchedPage) watchedPage.off('nodechange', onNodeChange);
+  watchedPage = figma.currentPage;
+  watchedPage.on('nodechange', onNodeChange);
+}
+watchPage();
+figma.on('currentpagechange', () => { watchPage(); sendSelection(); });
 
 figma.ui.onmessage = async msg => {
   if (msg.type === 'ready') {
@@ -209,16 +230,18 @@ figma.ui.onmessage = async msg => {
       ranges: node.getStyledTextSegments(['fills', 'fillStyleId']).map(sg => ({ start: sg.start, end: sg.end, fills: sg.fills, styleId: sg.fillStyleId || '' }))
     };
     const base = hexToRgb(backgroundOf(node).hex);
+    let op = 1;
+    for (let n = node; n && n.type !== 'PAGE'; n = n.parent) if (typeof n.opacity === 'number') op *= n.opacity;
     const paint = [{ type: 'SOLID', color: hexToRgb(msg.alt) }];
     for (const r of keep.ranges) {
       // 판정에 걸린 색 구간만 바꾸고, 강조색 같은 다른 구간은 그대로 둔다
-      if (toHex(compositeFills(r.fills, base).color) === msg.judged.fg) node.setRangeFills(r.start, r.end, paint);
+      if (toHex(compositeFills(r.fills, base, op).color) === msg.judged.fg) node.setRangeFills(r.start, r.end, paint);
     }
     keep.alt = msg.alt; keep.mode = msg.mode;
     const bare = node.name.startsWith(REVIEW_TAG) ? node.name.slice(REVIEW_TAG.length) : node.name;
     node.name = msg.mode === 'team' ? REVIEW_TAG + bare : bare;
     node.setPluginData(APPLY_KEY, JSON.stringify(keep));
-    figma.notify(msg.mode === 'team' ? '시안으로 적용했습니다 — 승인 전이라 레이어 이름에 [검토 중]을 붙였습니다' : '대체 색상을 적용했습니다');
+    figma.notify(msg.mode === 'team' ? '승인 전 미리 적용했습니다 — 레이어 이름에 [검토 중]을 붙였습니다' : '대체 색상을 적용했습니다');
     sendSelection();
   }
   if (msg.type === 'revert') {
@@ -243,6 +266,15 @@ figma.ui.onmessage = async msg => {
     node.setPluginData(APPLY_KEY, '');
     figma.notify('원래 색으로 되돌렸습니다');
     sendSelection();
+  }
+  if (msg.type === 'opacityFull') {
+    // 불투명도는 이 글자 레이어 것만 올린다 (부모 프레임까지 바꾸면 다른 요소가 같이 변한다)
+    const node = await figma.getNodeByIdAsync(msg.nodeId);
+    if (node && typeof node.opacity === 'number' && node.opacity < 1) {
+      node.opacity = 1;
+      figma.notify('글자 레이어 불투명도를 100%로 올렸습니다 — 되돌리려면 ⌘Z');
+      sendSelection();
+    }
   }
   if (msg.type === 'saveMode') {
     await figma.clientStorage.setAsync('mode', msg.mode);
