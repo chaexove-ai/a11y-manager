@@ -2,9 +2,11 @@
 // 선택한 텍스트 레이어의 글자색과, 그 글자 뒤에 실제로 깔린 배경색을 읽어 UI로 보낸다.
 // 판정·대안 입력은 ui.html이 맡고, 승인 요청은 프로토타입 주소에 데이터를 실어 연다.
 
-figma.showUI(__html__, { width: 360, height: 640, themeColors: false });
+figma.showUI(__html__, { width: 360, height: 720, themeColors: false });
 
 const PLUGIN_KEY = 'a11y';
+// 배경이 될 수 있는 층: 글자·선은 배경이 아니다
+const isSurface = n => n.visible !== false && 'fills' in n && n.type !== 'TEXT' && n.type !== 'LINE';
 
 function toHex(c) {
   const h = v => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0');
@@ -57,7 +59,7 @@ function backgroundOf(node) {
     const idx = parent.children.indexOf(cur);
     for (let i = idx - 1; i >= 0; i--) {
       const sib = parent.children[i];
-      if (sib.visible === false || !('fills' in sib)) continue;
+      if (!isSurface(sib)) continue;
       if (!contains(sib.absoluteBoundingBox, box)) continue;
       layers.push(sib);
     }
@@ -70,8 +72,7 @@ function backgroundOf(node) {
     const idx = page.children.indexOf(cur);
     for (let i = idx - 1; i >= 0; i--) {
       const sib = page.children[i];
-      if (sib.visible === false || !('fills' in sib)) continue;
-      if (contains(sib.absoluteBoundingBox, box)) layers.push(sib);
+      if (isSurface(sib) && contains(sib.absoluteBoundingBox, box)) layers.push(sib);
     }
   }
   const pageBg = (figma.currentPage.backgrounds || []).find(p => p.type === 'SOLID');
@@ -98,6 +99,7 @@ function read(node) {
     kind: 'text',
     id: node.id,
     name: node.name,
+    text: node.characters.slice(0, 40),
     fg: toHex(fgRes.color),
     bg: bg.hex,
     size: Math.round(size * 10) / 10,
@@ -113,10 +115,21 @@ function hexToRgb(hex) {
   return { r: parseInt(h.substr(0, 2), 16) / 255, g: parseInt(h.substr(2, 2), 16) / 255, b: parseInt(h.substr(4, 2), 16) / 255 };
 }
 
+const SCAN_LIMIT = 300;
+
+// 프레임·그룹·섹션을 고르면 안의 보이는 텍스트를 모두 판정한다
+function scan(root) {
+  const texts = root.findAll(n => n.type === 'TEXT' && n.visible !== false && n.characters.trim().length > 0);
+  const items = texts.slice(0, SCAN_LIMIT).map(read).filter(d => d.kind === 'text');
+  return { kind: 'scan', id: root.id, name: root.name, items, total: texts.length, limited: texts.length > SCAN_LIMIT };
+}
+
 function sendSelection() {
   const sel = figma.currentPage.selection;
   if (sel.length > 1) { figma.ui.postMessage({ type: 'selection', data: { kind: 'many' } }); return; }
-  figma.ui.postMessage({ type: 'selection', data: read(sel[0]) });
+  const node = sel[0];
+  if (node && node.type !== 'TEXT' && 'findAll' in node) { figma.ui.postMessage({ type: 'selection', data: scan(node) }); return; }
+  figma.ui.postMessage({ type: 'selection', data: read(node) });
 }
 
 figma.on('selectionchange', sendSelection);
@@ -140,6 +153,11 @@ figma.ui.onmessage = async msg => {
     figma.openExternal(msg.url);
     figma.notify('A11Y Manager에 승인 요청을 열었습니다');
     sendSelection();
+  }
+  if (msg.type === 'focus') {
+    // 목록에서 고른 레이어로 이동 — 선택이 바뀌면 단일 판정 화면이 열린다
+    const node = await figma.getNodeByIdAsync(msg.nodeId);
+    if (node) { figma.currentPage.selection = [node]; figma.viewport.scrollAndZoomIntoView([node]); }
   }
   if (msg.type === 'clearSaved') {
     const node = await figma.getNodeByIdAsync(msg.nodeId);

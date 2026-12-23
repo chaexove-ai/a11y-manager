@@ -11,9 +11,6 @@
   }
   *{box-sizing:border-box}
   body{margin:0;font:13px/1.5 Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;color:var(--tx);background:var(--bg)}
-  header{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--bd);background:var(--sf2)}
-  header svg{width:18px;height:18px}
-  header b{font-size:13px}
   main{padding:14px 16px 16px}
   .cap{font-size:12px;color:var(--tx3);margin:0 0 4px}
   .name{font-weight:700;font-size:14px;margin:0 0 10px;word-break:keep-all}
@@ -27,7 +24,7 @@
   label{display:block;font-size:12px;font-weight:600;color:var(--tx2);margin:12px 0 4px}
   input[type=text],select,textarea{width:100%;font:inherit;color:var(--tx);border:1px solid var(--bd2);border-radius:8px;padding:8px 10px;background:#fff}
   textarea{min-height:58px;resize:vertical}
-  input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--b600);outline-offset:1px}
+  input:focus,select:focus,textarea:focus,button:focus-visible,summary:focus{outline:2px solid var(--b600);outline-offset:1px}
   .alt{display:flex;gap:6px;align-items:center}
   .alt input[type=color]{width:38px;height:36px;border:1px solid var(--bd2);border-radius:8px;padding:2px;background:#fff}
   .two{display:grid;grid-template-columns:1fr;gap:0}
@@ -39,24 +36,56 @@
   .note{background:var(--b50);color:var(--b700);border-radius:8px;padding:10px 12px;font-size:12px;margin-top:10px}
   .warn{background:var(--wrn-t);color:var(--wrn);border-radius:8px;padding:10px 12px;font-size:12px;margin-bottom:10px}
   .empty{color:var(--tx2);padding:28px 4px;text-align:center}
-  details{margin-top:14px;font-size:12px;color:var(--tx2)} summary{cursor:pointer}
+  details{margin-top:14px;font-size:12px;color:var(--tx2)} summary{cursor:pointer;border-radius:4px} summary:focus-visible{outline:2px solid var(--b600);outline-offset:2px}
+.sugs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+  .sug{display:inline-flex;align-items:center;gap:6px;width:auto;padding:6px 10px;font-size:12px;font-weight:600;background:#fff;color:var(--tx);border:1px solid var(--bd2);border-radius:99px;margin:0}
+  .sug i{width:14px;height:14px;border-radius:4px;display:inline-block;border:1px solid rgba(0,0,0,.15)}
+  .sug:hover{border-color:var(--b600)}
+  .sug[aria-pressed=true]{border:2px solid var(--b600);background:var(--b50)}
+  .after{border-radius:10px;padding:12px 16px;margin-top:8px;border:1px solid var(--bd);display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .after small{font-size:11px;color:var(--tx2);font-weight:600}
+  .sugcap{font-size:12px;color:var(--tx2);margin:0}
+  .tabs{display:flex;gap:4px;background:var(--sf2);border:1px solid var(--bd);border-radius:10px;padding:3px;margin:10px 0}
+  .tab{flex:1;width:auto;margin:0;padding:7px 6px;font-size:12px;background:transparent;color:var(--tx2);border:0;border-radius:7px}
+  .tab[aria-selected=true]{background:#fff;color:var(--tx);box-shadow:0 1px 2px rgba(16,24,40,.12)}
+  .item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font-weight:400;background:#fff;border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin:0 0 6px;color:var(--tx)}
+  .item:hover{border-color:var(--b600)}
+  .sw{width:30px;height:30px;border-radius:7px;flex:none;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;border:1px solid rgba(0,0,0,.08)}
+  .it-main{flex:1;min-width:0}
+  .it-name{display:block;font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .it-sub{display:block;font-size:12px;color:var(--tx2)}
+  .back{width:auto;margin:0 0 10px;padding:4px 0;background:none;border:0;color:var(--b600);font-weight:600;font-size:12px}
   .hide{display:none}
 </style>
 </head>
 <body>
-<header>
-  <svg viewBox="0 0 400 400" aria-hidden="true"><path d="M200 248.9A128 128 0 0 1 200 27.2A128 128 0 0 1 200 248.9Z" fill="#1E88E5"/><path d="M157.7 175.6A128 128 0 0 1 349.7 286.4A128 128 0 0 1 157.7 175.6Z" fill="#0B57D0"/><path d="M242.3 175.6A128 128 0 0 1 50.3 286.4A128 128 0 0 1 242.3 175.6Z" fill="#0B3B8F"/><g stroke="#fff" stroke-width="21" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M132 140L200 158L268 140"/><path d="M200 158V214"/><path d="M154 272L200 214L246 272"/></g><circle cx="200" cy="118" r="25" fill="#fff"/></svg>
-  <b>A11Y Manager</b>
-</header>
 <main>
-  <div id="empty" class="empty" role="status">텍스트 레이어 하나를 선택하세요.</div>
+  <div id="empty" class="empty" role="status">텍스트 레이어나 프레임을 선택하세요.</div>
+
+  <section id="scanView" class="hide" aria-live="polite">
+    <p class="cap">선택한 프레임</p>
+    <p class="name" id="scanName"></p>
+    <label for="scanProject" style="margin-top:0">목표 등급 기준 프로젝트</label>
+    <select id="scanProject">
+      <option value="1" data-level="AA">공공데이터 포털 고도화 · AA</option>
+      <option value="2" data-level="AAA">금융 서비스 접근성 보완 · AAA</option>
+    </select>
+    <div class="tabs" role="tablist" aria-label="판정 결과">
+      <button class="tab" role="tab" data-tab="fail" aria-selected="true">미달 <b id="nFail"></b></button>
+      <button class="tab" role="tab" data-tab="check" aria-selected="false">확인 필요 <b id="nCheck"></b></button>
+      <button class="tab" role="tab" data-tab="pass" aria-selected="false">통과 <b id="nPass"></b></button>
+    </div>
+    <div id="scanList"></div>
+    <p class="hint" id="scanNote"></p>
+  </section>
 
   <section id="panel" class="hide" aria-live="polite">
+    <button class="back hide" id="back">← 프레임 목록으로</button>
     <p class="cap">선택한 레이어</p>
     <p class="name" id="name"></p>
     <div id="warn" class="warn hide"></div>
 
-    <div class="preview" id="preview"><span id="sample" style="font-weight:600">예약이 확정되었습니다</span></div>
+    <div class="preview" id="preview"><span id="sample"></span></div>
     <div class="pair" id="pair"></div>
     <div class="row"><span class="ratio" id="ratio"></span><span class="bd" id="badge"></span></div>
     <p class="req" id="req"></p>
@@ -77,11 +106,14 @@
 
     <div id="altBox">
       <label for="altHex">대체 색상</label>
+      <p class="sugcap" id="sugCap">원래 색조는 두고 명도만 바꾼 추천입니다. 고르는 건 디자이너가 합니다.</p>
+      <div class="sugs" id="sugs" role="group" aria-label="추천 대체 색상"></div>
       <div class="alt">
         <input type="color" id="altPick" aria-label="대체 색상 고르기">
-        <input type="text" id="altHex" maxlength="7" placeholder="#6B6B6B" spellcheck="false">
+        <input type="text" id="altHex" maxlength="7" autocomplete="off" placeholder="예: #6B6B6B" spellcheck="false">
       </div>
       <div class="row" style="margin-top:6px"><span class="bd" id="altBadge"></span></div>
+      <div class="after hide" id="after"><span id="afterText"></span><small>대안 적용 시</small></div>
 
       <label for="aux">보조 신호 방안</label>
       <textarea id="aux" placeholder="색 말고 무엇으로 구분할지 — 아이콘, 밑줄 등"></textarea>
@@ -125,9 +157,58 @@ function requiredRatio(sizePx, weight, level){
 }
 const fmt = n => n.toFixed(2);   // 프로토타입 화면과 같은 표기 (판정은 반올림 전 값으로 한다)
 
+
+// ===== 대체 색상 추천 — 색조·채도는 두고 명도만 움직여, 기준을 넘는 가장 가까운 색을 찾는다 =====
+function hexToHsl(hex){
+  const h = hex.replace('#',''); let r=parseInt(h.substr(0,2),16)/255, g=parseInt(h.substr(2,2),16)/255, b=parseInt(h.substr(4,2),16)/255;
+  const mx=Math.max(r,g,b), mn=Math.min(r,g,b); let H=0, S=0; const L=(mx+mn)/2;
+  if(mx!==mn){ const d=mx-mn; S = L>0.5 ? d/(2-mx-mn) : d/(mx+mn);
+    H = mx===r ? (g-b)/d + (g<b?6:0) : mx===g ? (b-r)/d + 2 : (r-g)/d + 4; H/=6; }
+  return {h:H,s:S,l:L};
+}
+function hslToHex(H,S,L){
+  const f = n => { const k=(n+H*12)%12, a=S*Math.min(L,1-L); const c=L - a*Math.max(-1, Math.min(k-3, 9-k, 1)); return Math.round(c*255).toString(16).padStart(2,'0'); };
+  return ('#'+f(0)+f(8)+f(4)).toUpperCase();
+}
+function suggestFor(fg, bg, target){
+  const {h,s,l} = hexToHsl(fg);
+  const darken = luminance(bg) > 0.18;          // 밝은 배경이면 어둡게, 어두운 배경이면 밝게
+  let lo = darken ? 0 : l, hi = darken ? l : 1;
+  // 기준을 넘는 쪽 끝에서 원래 명도에 가장 가까운 지점을 이분 탐색
+  for(let i=0;i<30;i++){
+    const mid=(lo+hi)/2; const ok = contrast(hslToHex(h,s,mid), bg) >= target;
+    if(darken){ if(ok) lo=mid; else hi=mid; } else { if(ok) hi=mid; else lo=mid; }
+  }
+  let L = darken ? lo : hi, hex = hslToHex(h,s,L), n=0;
+  while(contrast(hex,bg) < target && n++ < 100){ L = darken ? L-0.002 : L+0.002; hex = hslToHex(h,s,Math.max(0,Math.min(1,L))); }
+  return contrast(hex,bg) >= target ? hex : null;
+}
+function renderSugs(req){
+  const box = $('sugs'); box.innerHTML = '';
+  const opts = [];
+  const a = suggestFor(cur.fg, cur.bg, req); if(a) opts.push([a, '가장 가까운 색']);
+  const aaa = level()==='AA' ? requiredRatio(cur.size, cur.weight, 'AAA') : null;
+  if(aaa){ const b = suggestFor(cur.fg, cur.bg, aaa); if(b && b!==a) opts.push([b, 'AAA까지 통과']); }
+  opts.forEach(([hex,label]) => {
+    const btn = document.createElement('button'); btn.type='button'; btn.className='sug'; btn.dataset.hex=hex;
+    btn.innerHTML = '<i style="background:'+hex+'"></i>'+hex+' · '+fmt(contrast(hex,cur.bg))+' : 1 · '+label;
+    btn.setAttribute('aria-label', label+' '+hex+', 대비 '+fmt(contrast(hex,cur.bg))+' 대 1');
+    btn.addEventListener('click', () => { $('altHex').value = hex; update(); $('rationale').focus(); });
+    box.appendChild(btn);
+  });
+  $('sugCap').classList.toggle('hide', !opts.length);
+}
+
 const DEFAULT_BASE = 'https://chaehwan-lim-portfolio.vercel.app/a11y/';
 const $ = id => document.getElementById(id);
 let cur = null, fileName = '';
+
+// # 없이 넣거나 세 자리(#ABC)로 넣어도 받아 준다
+function normHex(v){
+  let h = String(v||'').trim().replace(/^#/,'').toUpperCase();
+  if(/^[0-9A-F]{3}$/.test(h)) h = h.split('').map(c => c+c).join('');
+  return /^[0-9A-F]{6}$/.test(h) ? '#' + h : '';
+}
 
 function level(){ return $('project').selectedOptions[0].dataset.level; }
 
@@ -141,15 +222,19 @@ function update(){
   $('badge').className = 'bd ' + (pass ? 'ok' : 'no');
   $('req').textContent = '요구 ' + req.toFixed(1) + ' : 1 · ' + (isLargeText(cur.size, cur.weight) ? '큰 텍스트 기준 ' : '') + 'KWCAG 5.4.3 · ' + cur.size + 'px / ' + cur.weight;
   $('altBox').classList.toggle('hide', pass);
+  if(!pass) renderSugs(req);
 
-  const alt = $('altHex').value.trim().toUpperCase();
+  const alt = normHex($('altHex').value);
   let altPass = false;
   if(isHex(alt)){
     const ar = contrast(alt, cur.bg); altPass = ar >= req;
     $('altBadge').textContent = fmt(ar) + ' : 1 · ' + (altPass ? '기준 충족' : '기준 미달');
     $('altBadge').className = 'bd ' + (altPass ? 'ok' : 'no');
     $('altPick').value = alt;
-  } else { $('altBadge').textContent = ''; $('altBadge').className = 'bd'; }
+    $('after').classList.remove('hide'); $('after').style.background = cur.bg; $('afterText').style.color = alt;
+    $('afterText').style.fontWeight = cur.weight; $('afterText').textContent = cur.text || cur.name;
+  } else { $('altBadge').textContent = ''; $('altBadge').className = 'bd'; $('after').classList.add('hide'); }
+  document.querySelectorAll('.sug').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.hex === alt)));
 
   const hasReason = $('rationale').value.trim().length > 0;
   const ok = !pass && altPass && hasReason;
@@ -157,17 +242,27 @@ function update(){
   $('hint').textContent = pass ? '' : (!isHex(alt) ? '대체 색상을 정하세요' : (!altPass ? '기준을 넘는 색상이어야 승인을 요청할 수 있습니다' : (!hasReason ? '왜 이 색으로 정했는지 적어 주세요' : '')));
 }
 
+let lastId = null;
 function show(d){
+  if(d.id && d.id !== lastId){ ['altHex','aux','rationale'].forEach(id => $(id).value = ''); lastId = d.id; }   // 다른 레이어로 바뀌면 앞 레이어의 입력을 비운다
   cur = null;
-  $('panel').classList.add('hide'); $('empty').classList.remove('hide');
-  if(d.kind === 'none'){ $('empty').textContent = '텍스트 레이어 하나를 선택하세요.'; return; }
+  $('panel').classList.add('hide'); $('scanView').classList.add('hide'); $('empty').classList.remove('hide');
+  if(d.kind === 'scan'){
+    scanData = d; $('empty').classList.add('hide'); $('scanView').classList.remove('hide');
+    $('scanName').textContent = d.name + ' · 텍스트 ' + d.total + '개'; renderScan(); return;
+  }
+  if(d.kind === 'none'){ $('empty').textContent = '텍스트 레이어나 프레임을 선택하세요.'; return; }
   if(d.kind === 'many'){ $('empty').textContent = '한 번에 한 레이어만 판정합니다. 하나만 선택하세요.'; return; }
-  if(d.kind === 'notText'){ $('empty').textContent = '「' + d.name + '」은 텍스트 레이어가 아닙니다.'; return; }
+  if(d.kind === 'notText'){ $('empty').textContent = '「' + d.name + '」 안에는 판정할 텍스트가 없습니다.'; return; }
   cur = d;
   $('empty').classList.add('hide'); $('panel').classList.remove('hide');
   $('name').textContent = d.name;
+  $('back').classList.toggle('hide', !(scanData && scanData.items.some(x => x.id === d.id)));
   $('preview').style.background = d.bg;
   $('sample').style.color = d.fg;
+  $('sample').textContent = d.text || d.name;
+  $('sample').style.fontWeight = d.weight;
+  if(!normHex($('altHex').value)) $('altPick').value = d.fg;   // 대체 색상을 고르기 전에는 지금 글자색에서 시작
   $('pair').textContent = d.fg + '  on  ' + d.bg;
   const w = [];
   if(d.unsupported) w.push('그라디언트·이미지 배경이 있어 단색 기준으로만 계산했습니다. 결과를 눈으로 한 번 더 확인하세요.');
@@ -191,7 +286,7 @@ $('send').addEventListener('click', () => {
   const payload = {
     v: 1, projectId: +opt.value, layer: cur.name, file: fileName,
     fg: cur.fg, bg: cur.bg, size: cur.size, weight: cur.weight, usage: $('usage').value,
-    alt: $('altHex').value.trim().toUpperCase(), aux: $('aux').value.trim(), rationale: $('rationale').value.trim()
+    alt: normHex($('altHex').value), aux: $('aux').value.trim(), rationale: $('rationale').value.trim()
   };
   const base = ($('base').value.trim() || DEFAULT_BASE);
   const url = base + (base.includes('?') ? '&' : '?') + 'import=' + encodeURIComponent(encode(payload));
@@ -202,6 +297,39 @@ $('send').addEventListener('click', () => {
 ['altHex','aux','rationale'].forEach(id => $(id).addEventListener('input', update));
 $('altPick').addEventListener('input', e => { $('altHex').value = e.target.value.toUpperCase(); update(); });
 $('base').addEventListener('change', () => parent.postMessage({ pluginMessage: { type:'saveBase', baseUrl: $('base').value.trim() } }, '*'));
+
+// ===== 프레임 검사 =====
+let scanData = null, scanTab = 'fail';
+function scanLevel(){ return $('scanProject').selectedOptions[0].dataset.level; }
+function judge(d, lv){ const req = requiredRatio(d.size, d.weight, lv); const r = contrast(d.fg, d.bg); return { req, r, pass: r >= req }; }
+function renderScan(){
+  const lv = scanLevel();
+  const rows = scanData.items.map(d => ({ d, j: judge(d, lv) }));
+  const groups = {
+    fail: rows.filter(x => !x.j.pass && !x.d.unsupported).sort((a,b) => a.j.r - b.j.r),
+    check: rows.filter(x => x.d.unsupported || x.d.mixed),
+    pass: rows.filter(x => x.j.pass && !x.d.unsupported)
+  };
+  $('nFail').textContent = groups.fail.length; $('nCheck').textContent = groups.check.length; $('nPass').textContent = groups.pass.length;
+  document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.tab === scanTab)));
+  const list = $('scanList'); list.innerHTML = '';
+  const g = groups[scanTab];
+  if(!g.length) list.innerHTML = '<div class="empty">' + ({fail:'미달인 텍스트가 없습니다.',check:'따로 확인할 텍스트가 없습니다.',pass:'통과한 텍스트가 없습니다.'})[scanTab] + '</div>';
+  g.forEach(({d,j}) => {
+    const b = document.createElement('button'); b.className = 'item'; b.type = 'button';
+    const tag = d.saved ? ' · 요청 보냄' : '';
+    b.innerHTML = '<span class="sw" style="background:'+d.bg+';color:'+d.fg+'">Aa</span><span class="it-main"><span class="it-name"></span><span class="it-sub"></span></span><span class="bd '+(j.pass?'ok':'no')+'">'+fmt(j.r)+' : 1</span>';
+    b.querySelector('.it-name').textContent = d.text || d.name;
+    b.querySelector('.it-sub').textContent = d.fg + ' on ' + d.bg + ' · 요구 ' + j.req.toFixed(1) + tag;
+    b.setAttribute('aria-label', (d.text||d.name) + ', ' + fmt(j.r) + ' 대 1, ' + (j.pass?'통과':'미달') + tag);
+    b.addEventListener('click', () => { $('project').value = $('scanProject').value; parent.postMessage({ pluginMessage: { type:'focus', nodeId: d.id } }, '*'); });
+    list.appendChild(b);
+  });
+  $('scanNote').textContent = (scanData.limited ? '텍스트가 많아 앞의 ' + scanData.items.length + '개만 검사했습니다. ' : '') + (scanTab==='check' ? '그라디언트·이미지 배경이나 섞인 글자색은 눈으로 한 번 더 확인하세요.' : '');
+}
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => { scanTab = t.dataset.tab; renderScan(); }));
+$('scanProject').addEventListener('change', renderScan);
+$('back').addEventListener('click', () => { if(scanData) parent.postMessage({ pluginMessage: { type:'focus', nodeId: scanData.id } }, '*'); });
 
 window.onmessage = e => {
   const m = e.data.pluginMessage; if(!m) return;
