@@ -582,7 +582,7 @@ function bindAuth(){
       return;
     }
     S.role = document.getElementById('roleInit').value;
-    S.authed = true; S.screen = 'PRJ'; render();
+    S.authed = true; S.screen = 'PRJ'; render(); importNotice();
   });
 }
 
@@ -929,6 +929,7 @@ function viewAppr(){
         <div class="kv"><span class="kv-k">대비값 변화</span><span class="kv-v">${b.ratio.toFixed(2)}:1 → <span style="color:var(--suc)">${r.altRatio.toFixed(2)}:1</span> <span style="color:var(--tx3);font-weight:500">(요구 ${b.required}:1)</span></span></div>
         <div class="kv"><span class="kv-k">보조 신호 방안</span><span class="kv-v" style="font-weight:400;max-width:420px">${esc(r.aux)||'—'}</span></div>
         <div class="kv"><span class="kv-k">작성 근거</span><span class="kv-v" style="font-weight:400;max-width:420px">${esc(r.rationale)||'—'}</span></div>
+        ${b.source==='FIGMA'?`<div class="kv"><span class="kv-k">출처</span><span class="kv-v">Figma 레이어 「${esc(b.layer||'이름 없음')}」</span></div>`:''}
         <div class="kv"><span class="kv-k">요청자</span><span class="kv-v" style="display:flex;align-items:center;gap:7px;justify-content:flex-end">${avatar(reqBy,22)}${esc(reqBy)}</span></div>
       </div>
       <div class="card"><h2>승인 처리</h2>
@@ -1177,6 +1178,57 @@ function bindMain(){
     box.scrollIntoView({behavior:'smooth',block:'nearest'});
   }));
 
+}
+
+
+/* ===== Figma 플러그인에서 넘어온 요청 가져오기 (?import=) =====
+   프로토타입에는 서버가 없어서, 플러그인은 판정 데이터를 주소에 실어 이 페이지를 연다.
+   넘어온 대비값은 믿지 않고 여기서 같은 공식으로 다시 계산한다.
+   대체 색상이 기준을 넘고 근거가 있을 때만 「승인대기」로 넣고, 아니면 「검출됨」으로 둔다. */
+function importFromFigma(){
+  const raw = new URLSearchParams(location.search).get('import');
+  if(!raw || raw.length > 6000) return null;
+  let d;
+  try{
+    const b64 = raw.replace(/-/g,'+').replace(/_/g,'/');
+    d = JSON.parse(decodeURIComponent(escape(atob(b64))));
+  }catch(e){ return { error:'가져온 데이터를 읽지 못했습니다' }; }
+  const prj = S.projects.find(p => p.id === +d.projectId && p.status !== 'COMPLETED');
+  const fg = String(d.fg||'').toUpperCase(), bg = String(d.bg||'').toUpperCase(), alt = String(d.alt||'').toUpperCase();
+  if(!prj || !isHex(fg) || !isHex(bg)) return { error:'프로젝트나 색상 값이 올바르지 않습니다' };
+  const usage = USAGE_LABEL[d.usage] ? d.usage : 'SUB';
+  const size = Math.max(8, Math.min(72, +d.size || 16));
+  const w = +d.weight || 400;
+  const weight = w >= 650 ? 700 : (w >= 450 ? 500 : 400);   // 화면의 굵기 선택지(400·500·700)에 맞춘다
+  const clip = (v,n) => String(v||'').slice(0,n);
+  const ratio = contrast(fg,bg);
+  const required = requiredRatio(size, weight, prj.level);
+  const b = { id:nid(), projectId:prj.id, fg, bg, usage, size, weight, ratio, required, passed: ratio >= required,
+              source:'FIGMA', layer: clip(d.layer,80) };
+  S.brandRules.push(b);
+  if(b.passed) return { prj, passed:true };
+  const altOk = isHex(alt) && contrast(alt,bg) >= required;
+  const rationale = clip(d.rationale,500), aux = clip(d.aux,300);
+  const rule = { id:b.id, projectId:prj.id, brandRuleId:b.id, status:'DETECTED', alt: isHex(alt)?alt:null,
+                 altRatio: isHex(alt)?contrast(alt,bg):null, aux, rationale, criteria:['5.4.3'] };
+  S.rules.push(rule);
+  const who = S.userName.DESIGNER;
+  S.history.push({ target:'RULE', id:rule.id, from:null, to:'DETECTED', actor:'Figma 플러그인',
+                   reason:`Figma 레이어 「${b.layer||'이름 없음'}」에서 검출`, at:now() });
+  if(altOk && rationale.trim()){
+    rule.status = 'PENDING';
+    S.history.push({ target:'RULE', id:rule.id, from:'DETECTED', to:'PENDING', actor:who, reason:'Figma 플러그인에서 승인 요청', at:now() });
+  }
+  return { prj, rule };
+}
+const IMPORTED = importFromFigma();
+if(IMPORTED && !IMPORTED.error) history.replaceState(null, '', location.pathname + location.hash);   // 새로고침해도 두 번 들어가지 않게
+function importNotice(){
+  if(!IMPORTED) return;
+  if(IMPORTED.error) toast(IMPORTED.error);
+  else if(IMPORTED.passed) toast(`Figma에서 가져온 조합은 기준을 충족합니다 — ${IMPORTED.prj.name}`);
+  else if(IMPORTED.rule.status === 'PENDING') toast(`Figma에서 보낸 승인 요청 1건이 승인 대기함에 들어왔습니다`);
+  else toast(`Figma에서 가져온 미달 조합 1건이 충돌 규칙에 추가되었습니다`);
 }
 
 render();
